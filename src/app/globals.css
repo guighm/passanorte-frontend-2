@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* Alternância manual de tema (SPE-01): next-themes marca a <html> com a
+   classe light/dark — o variant `dark:` acompanha a CLASSE, não a media
+   query padrão do Tailwind v4 (que seguiria só o SO e divergiria do toggle).
+   Nenhuma utilidade dark: está em uso hoje; a declaração garante que o dia
+   em que existir, ela converse com a alternância ratificada. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* ========================================================================
    PassaNorte Design System — "Rio Negro"
    ------------------------------------------------------------------------
@@ -10,6 +17,38 @@
    AÇÃO (primary); ocre âmbar é reservado à GAMIFICAÇÃO (brindes, ranking,
    insígnias); mono tipográfico para dados duros (lat/long, códigos de
    resgate, valores). Vermelho indica irreversível (remoção, erro de API).
+
+   Tema claro e escuro (derivação):
+   - Cada token é declarado UMA ÚNICA vez, com os dois modos lado a lado
+     via light-dark(claro, escuro) — não existe bloco escuro duplicado para
+     manter em sincronia. Os valores são a paleta ratificada expressa em
+     OKLCH (conversão sRGB↔OKLab exata, 4 casas; validada no build: os
+     braços que round-tripam chegam idênticos aos hex originais).
+   - :root declara color-scheme: light dark. Alternância manual RATIFICADA
+     (SPE-01): next-themes (src/shared/components/ThemeProvider) define a
+     classe light/dark na <html> + color-scheme inline — os mesmos tokens
+     deste arquivo resolvem o modo escolhido, SEM bloco duplicado; o
+     default continua sendo a preferência do SO (defaultTheme="system").
+     O variant `dark:` (se algum dia fizer falta) é o de classe:
+     @custom-variant dark declarado junto ao tailwindcss import.
+   - Floor de suporte: Chrome/Edge 123, Firefox 120, Safari/iOS 17.5 — o
+     mínimo em que light-dark() existe — declarado em "browserslist" no
+     package.json. Isso impede o Lightning CSS de downlevelar light-dark()
+     para @media (prefers-color-scheme) (o que amarraria a troca ao SO e
+     quebraria o toggle por classe). Navegadores anteriores ao floor ficam
+     sem a paleta: trade-off ratificado de SPE-01 (derivação por token +
+     alternância manual só existem juntos no CSS moderno; painel internos,
+     evergreen).
+   - Derivação estrutural: os dois braços compartilham a mesma estrutura
+     (L C h). As primitivas de matiz --h-tint / --h-green amarram as duas
+     famílias cujas rampas clara e escura foram desenhadas juntas (verde
+     mata: dE76 máximo 1,7; verde sucesso: 1,3 — abaixo da percepção).
+     Âmbar, vermelho, azul, neutros e gráficos mantêm matiz explícito POR
+     braço: suas rampas foram ajustadas à mão por modo (ex.: âmbar base
+     h49 no claro vs h75 no escuro) — derivar o matiz deslocaria cores
+     ratificadas (validação CVD) em dE76 de 3 a 17.
+   - Regra prática: retonar o painel = editar --h-tint/--h-green; ajustar
+     um modo sem afetar o outro = editar só um braço light-dark().
 
    Tipografia (SPE-002): família ratificada em src/app/layout.tsx (ÚNICO
    ponto de decisão — FR-003); escala canônica tokenizada em @theme inline
@@ -27,168 +66,133 @@
      (muted) e erro (danger) são estados de primeira classe em toda
      interação com a API.
    - Ações destrutivas (RF05/RF12/RF17/RF19): sempre danger + confirmação.
-   - SPE-02 credenciais geradas: exibir uma única vez (accent + aviso).
+   - SPE-02 credenciais geradas: exibição única com aviso (warning-soft) —
+     accent fica reservado à gamificação (SPE-05/06).
 
    Gráficos (SPE-07): use chart-1..6 em ordem fixa por entidade (nunca
    ciclando); rampa chart-heat-* para o mapa de calor (RF06, sequential:
    um matiz, claro→escuro no claro / escuro→claro no escuro); chart-div-*
    para polaridade. Status NUNCA vira cor de série. Valores/rótulos usam
    tokens de texto, não a cor da série. Paletas categóricas validadas para
-   daltônicos (deutan/tritan) sobre ambas as superfícies.
+   daltônicos (deutan/tritan) sobre ambas as superfícies — por isso os
+   tokens de gráfico NUNCA referenciam primitivas de matiz: cada braço é
+   explícito e auditável.
    ======================================================================== */
 
-/* ---- Tokens semânticos (mudam por modo) -------------------------------- */
+/* ---- Tokens semânticos (claro e escuro derivados no mesmo registro) ---- */
 
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
 
-  /* Superfície e texto */
-  --background: #f2f4f0; /* página: neutro esverdeado frio (não creme) */
-  --surface: #ffffff; /* cartões, tabelas, formulários */
-  --surface-muted: #eaeee8; /* cabeçalho de tabela, inputs, skeleton */
-  --foreground: #14231c;
-  --foreground-muted: #5b6c61;
-  --border: #dbe2d8;
+  /* Primitivas de matiz — a identidade em números. Retonar o painel
+     inteiro (famílias de ação e sucesso, no claro E no escuro) muda
+     somente estes dois valores. */
+  --h-tint: 164; /* verde mata: família de AÇÃO, ring */
+  --h-green: 147; /* verde sucesso */
+
+  /* Superfície e texto (neutros com tinta — matiz ajustado à mão por
+     braço, por isso explícito) */
+  --background: light-dark(oklch(0.9645 0.0057 128.5), oklch(0.1882 0.011 163.5));
+  --surface: light-dark(#fff, oklch(0.2294 0.0151 157.5));
+  --surface-muted: light-dark(oklch(0.9444 0.009 135), oklch(0.277 0.0189 154.5));
+  --foreground: light-dark(oklch(0.2399 0.0246 163.7), oklch(0.9391 0.0109 150));
+  --foreground-muted: light-dark(oklch(0.5137 0.0267 157), oklch(0.7362 0.0273 154.3));
+  --border: light-dark(oklch(0.9046 0.0154 136.1), oklch(0.3168 0.0196 151));
 
   /* Ação (primary — verde mata) */
-  --primary: #1c6b50;
-  --primary-hover: #155640;
-  --primary-foreground: #f1f7f2;
-  --primary-soft: #dcede3;
-  --primary-soft-foreground: #14553e;
+  --primary: light-dark(oklch(0.4733 0.0872 var(--h-tint)), oklch(0.715 0.1123 var(--h-tint)));
+  --primary-hover: light-dark(oklch(0.4065 0.0745 var(--h-tint)), oklch(0.7612 0.1074 var(--h-tint)));
+  --primary-foreground: light-dark(oklch(0.9702 0.0091 var(--h-tint)), oklch(0.2574 0.0444 var(--h-tint)));
+  --primary-soft: light-dark(oklch(0.9307 0.0224 var(--h-tint)), oklch(0.3208 0.0435 var(--h-tint)));
+  --primary-soft-foreground: light-dark(oklch(0.4027 0.0753 var(--h-tint)), oklch(0.7814 0.0945 var(--h-tint)));
 
-  /* Gamificação (accent — ocre âmbar; só aqui e em destaques de recompensa) */
-  --accent: #b45309;
-  --accent-foreground: #fff9f0;
-  --accent-soft: #f7e9d6;
-  --accent-soft-foreground: #7e4310;
+  /* Gamificação (accent — ocre âmbar; só aqui e em destaques de recompensa)
+     Matiz explícito por braço: base h49 no claro (âmbar-700) vs h75 no
+     escuro; suaves puxam ao âmbar claro (h76-79). */
+  --accent: light-dark(oklch(0.5553 0.1455 49), oklch(0.749 0.1361 75.4));
+  --accent-foreground: light-dark(oklch(0.9843 0.0135 78.3), oklch(0.2357 0.0446 76.7));
+  --accent-soft: light-dark(oklch(0.9401 0.0294 75.7), oklch(0.3091 0.0368 79.5));
+  --accent-soft-foreground: light-dark(oklch(0.4475 0.1012 55.5), oklch(0.7913 0.1103 77.9));
 
   /* Estado: sucesso (ponto aberto, resgate ok, estoque saudável) */
-  --success: #1a7f37;
-  --success-foreground: #f0f9f1;
-  --success-soft: #def2e2;
-  --success-soft-foreground: #14662b;
+  --success: light-dark(oklch(0.5244 0.1401 var(--h-green)), oklch(0.732 0.1311 var(--h-green)));
+  --success-foreground: light-dark(oklch(0.9732 0.0142 var(--h-green)), oklch(0.2545 0.0575 var(--h-green)));
+  --success-soft: light-dark(oklch(0.942 0.03 var(--h-green)), oklch(0.3227 0.0531 var(--h-green)));
+  --success-soft-foreground: light-dark(oklch(0.4489 0.1193 var(--h-green)), oklch(0.8083 0.105 var(--h-green)));
 
   /* Estado: atenção (temporariamente fechado, estoque baixo, aviso) */
-  --warning: #9a6700;
-  --warning-foreground: #fffbf2;
-  --warning-soft: #faeec8;
-  --warning-soft-foreground: #7a5200;
+  --warning: light-dark(oklch(0.5542 0.1169 75), oklch(0.7676 0.1359 80.5));
+  --warning-foreground: light-dark(oklch(0.9887 0.0126 86.8), oklch(0.223 0.0405 88.4));
+  --warning-soft: light-dark(oklch(0.949 0.0511 92.6), oklch(0.3227 0.0423 92.8));
+  --warning-soft-foreground: light-dark(oklch(0.4707 0.0987 76.3), oklch(0.8254 0.1142 88.7));
 
   /* Estado: crítico (fechado permanente, erro de API, ação destrutiva) */
-  --danger: #b3261e;
-  --danger-foreground: #fff5f4;
-  --danger-soft: #fadddb;
-  --danger-soft-foreground: #9c2019;
+  --danger: light-dark(oklch(0.5013 0.1783 28.7), oklch(0.6779 0.1607 26.7));
+  --danger-foreground: light-dark(oklch(0.9776 0.0109 24.3), oklch(0.2061 0.049 26.2));
+  --danger-soft: light-dark(oklch(0.9208 0.0323 22.5), oklch(0.2919 0.0436 26.6));
+  --danger-soft-foreground: light-dark(oklch(0.4531 0.1609 28.7), oklch(0.7601 0.116 24.7));
 
   /* Estado: informativo (loading, mensagens neutras da API) */
-  --info: #175cd3;
-  --info-foreground: #f2f7ff;
-  --info-soft: #dbeafc;
-  --info-soft-foreground: #12449b;
+  --info: light-dark(oklch(0.5093 0.1955 260.9), oklch(0.6818 0.1311 255));
+  --info-foreground: light-dark(oklch(0.9747 0.0119 259.8), oklch(0.2416 0.0525 255.3));
+  --info-soft: light-dark(oklch(0.9313 0.0293 252.9), oklch(0.3008 0.0445 254.3));
+  --info-soft-foreground: light-dark(oklch(0.4112 0.1517 260.8), oklch(0.7853 0.0905 252.5));
 
-  --ring: #1c6b50;
+  --ring: light-dark(oklch(0.4733 0.0872 var(--h-tint)), oklch(0.7987 0.112 var(--h-tint)));
 
-  /* Gráficos — série 1..6 em ordem fixa (paleta validada p/ CVD) */
-  --chart-1: #2662c9;
-  --chart-2: #177b4b;
-  --chart-3: #7b45b5;
-  --chart-4: #0d9494;
-  --chart-5: #b8790f;
-  --chart-6: #c2487e;
+  /* Gráficos — série 1..6 em ordem fixa (paleta validada p/ CVD).
+     Braços explícitos e independentes: o escuro não é derivado do claro
+     nem aqui (ex.: chart-5 muda de âmbar para rosado no escuro). */
+  --chart-1: light-dark(oklch(0.5175 0.1722 260.5), oklch(0.6478 0.148 263.4));
+  --chart-2: light-dark(oklch(0.5161 0.1161 156.4), oklch(0.6528 0.1346 157));
+  --chart-3: light-dark(oklch(0.51 0.1719 303), oklch(0.6666 0.1464 296));
+  --chart-4: light-dark(oklch(0.6045 0.1012 194.8), oklch(0.6694 0.1083 198));
+  --chart-5: light-dark(oklch(0.6269 0.1306 71.9), oklch(0.6668 0.1333 82.6));
+  --chart-6: light-dark(oklch(0.5821 0.1645 356), oklch(0.6561 0.1694 351.9));
 
-  /* Mapa de calor (RF06) — sequential: 1 = menos intenso */
-  --chart-heat-1: #dff0e7;
-  --chart-heat-2: #b2dcc5;
-  --chart-heat-3: #7fbfa2;
-  --chart-heat-4: #479a7d;
-  --chart-heat-5: #1c6b50;
+  /* Mapa de calor (RF06) — sequential: 1 = menos intenso. Rampa ratificada
+     com matizes próprios por passo (não deriva do verde mata). No escuro a
+     ordem de intensidade inverte: 5 = menos intenso, 1 = mais intenso. */
+  --chart-heat-1: light-dark(oklch(0.94 0.0216 163.1), oklch(0.879 0.0548 161.7));
+  --chart-heat-2: light-dark(oklch(0.8581 0.0543 161.1), oklch(0.771 0.0866 160.4));
+  --chart-heat-3: light-dark(oklch(0.7531 0.0782 164.3), oklch(0.6514 0.1035 160.3));
+  --chart-heat-4: light-dark(oklch(0.6261 0.093 167.9), oklch(0.4772 0.082 161.5));
+  --chart-heat-5: light-dark(oklch(0.4733 0.0872 165.7), oklch(0.3389 0.0516 163.2));
 
   /* Divergente (polaridade) — verde ↔ vermelho, neutro no meio */
-  --chart-div-negative: #c4463c;
-  --chart-div-neutral: #e3e8e1;
-  --chart-div-positive: #177b4b;
+  --chart-div-negative: light-dark(oklch(0.5669 0.163 27.9), oklch(0.6629 0.1502 28.6));
+  --chart-div-neutral: light-dark(oklch(0.9252 0.0108 136.6), oklch(0.4274 0.0171 155.1));
+  --chart-div-positive: light-dark(oklch(0.5161 0.1161 156.4), oklch(0.7241 0.1364 156.5));
 
-  /* Elevação */
-  --shadow-overlay: 0 4px 16px rgb(19 32 25 / 0.09);
+  /* Elevação. Cor nova de verdade (tinta da sombra): entra como token com
+     consumidor declarado — usada apenas por --shadow-overlay. */
+  --shadow-ink: light-dark(rgb(19 32 25 / 0.09), rgb(0 0 0 / 0.4));
+  --shadow-overlay: 0 4px 16px var(--shadow-ink);
 
   /* Movimento */
   --duration-fast: 150ms;
   --duration-slow: 300ms;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-
-    --background: #0f1512;
-    --surface: #171f1a;
-    --surface-muted: #212b24;
-    --foreground: #e6ede7;
-    --foreground-muted: #9dafa2;
-    --border: #2b352d;
-
-    --primary: #57b98f;
-    --primary-hover: #6bc79e;
-    --primary-foreground: #0b2a1d;
-    --primary-soft: #1d3a2c;
-    --primary-soft-foreground: #7ecba5;
-
-    --accent: #dfa03a;
-    --accent-foreground: #2a1b03;
-    --accent-soft: #3a2e1a;
-    --accent-soft-foreground: #e2b265;
-
-    --success: #6fbe74;
-    --success-foreground: #0b2a12;
-    --success-soft: #1f3b24;
-    --success-soft-foreground: #93d398;
-
-    --warning: #e0a93e;
-    --warning-foreground: #231a03;
-    --warning-soft: #3b3319;
-    --warning-soft-foreground: #e4c26a;
-
-    --danger: #ea6a60;
-    --danger-foreground: #2a0d0b;
-    --danger-soft: #3f2320;
-    --danger-soft-foreground: #f2938c;
-
-    --info: #5e9be8;
-    --info-foreground: #0d2038;
-    --info-soft: #1e2f44;
-    --info-soft-foreground: #8fbdf2;
-
-    --ring: #74d4a8;
-
-    --chart-1: #5e8be8;
-    --chart-2: #35a86e;
-    --chart-3: #9d7fe3;
-    --chart-4: #1fa9ad;
-    --chart-5: #bc8b12;
-    --chart-6: #db5e9c;
-
-    /* No escuro a rampa inverte: 5 = menos intenso, 1 = mais intenso */
-    --chart-heat-1: #b8e3cc;
-    --chart-heat-2: #82c6a2;
-    --chart-heat-3: #4fa37a;
-    --chart-heat-4: #2a6b4e;
-    --chart-heat-5: #1b4030;
-
-    --chart-div-negative: #e06a5c;
-    --chart-div-neutral: #48524b;
-    --chart-div-positive: #4fbf82;
-
-    --shadow-overlay: 0 4px 16px rgb(0 0 0 / 0.4);
-  }
-}
-
 /* ---- Mapeamento para utilitários Tailwind ------------------------------- */
-/* @theme inline: referencia vars que trocam por modo (via media query).    */
-/* Se SPE-01 adicionar alternância manual de tema, trocar a media query por */
-/* seletor `.dark { … }` + @custom-variant dark — os utilitários não mudam. */
+/* @theme inline: referencia as vars acima; a troca claro/escuro acontece
+   dentro delas (light-dark + color-scheme do :root, downlevelada no build
+   — ver contratos de tema no cabeçalho). */
 
 @theme inline {
+  /* Enforcement de cor (espelho do ENF-01 da tipografia): a paleta default
+     do Tailwind é desativada — qualquer cor fora dos tokens declarados
+     abaixo deixa de existir como utilitário (auditoria "zero ad hoc" é
+     mecânica; verificado em 2026-11: o código não usa nenhuma cor fora dos
+     tokens). Restauradas apenas as primitivas FUNCIONAIS (não são paleta):
+     cor nova de verdade (ex.: scrim, cinza de gráfico) entra como token
+     em :root, com comentário de consumidor, nunca em className ad hoc. */
+  --color-*: initial;
+
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-inherit: inherit;
+
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-surface-muted: var(--surface-muted);
@@ -251,6 +255,12 @@
 
   --duration-fast: var(--duration-fast);
   --duration-slow: var(--duration-slow);
+
+  /* Movimento default amarrado ao token: `transition`/`transition-*` SEM
+     duração explícita herdam --duration-fast — ajustar o ritmo do painel
+     muda apenas --duration-fast em :root. Preferir `duration-fast` /
+     `duration-slow` como utilitários (NÃO duration-[var(--…)]). */
+  --default-transition-duration: var(--duration-fast);
 
   /* ---- Tipografia: escala canônica (SPE-002, FR-004) ---------------------
      Cada token fixa tamanho + altura de linha + peso + tracking de uma vez.
@@ -322,8 +332,8 @@
      | title-2 → título de seção/card | title-3 → subtítulo (reserva)
      | title-4 → rótulo/botão/username/linha de estado | title-5 → wordmark
      (mono, cor primary) | title-6 → reserva | body → corpo/nav/entrada/
-     feedback (cor de estado troca COR, não métricas) | caption → legenda
-     (reserva) | code → código/tag técnica. Modificadores para qualquer
+     feedback (cor de estado troca COR, não métricas) | caption → texto de apoio/legenda
+     (cor base foreground-muted) | code → código/tag técnica. Modificadores para qualquer
      token: tabular-nums (número/tabela) e font-mono (código inline).
      Ampliação da escala: SOMENTE aqui, nunca valor local (FR-008). */
 }
