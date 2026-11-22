@@ -3,6 +3,8 @@
 
 import Link from "next/link";
 
+import ThemeToggle from "@/shared/components/ThemeToggle";
+
 interface PanelSidebarProps {
   items: { href: string; label: string; spec: string }[];
 }
@@ -21,6 +23,9 @@ export default function PanelSidebar({ items }: PanelSidebarProps) {
           <span className="text-code text-foreground-muted">{item.spec}</span>
         </Link>
       ))}
+      <div className="mt-auto pt-3">
+        <ThemeToggle />
+      </div>
     </nav>
   );
 }

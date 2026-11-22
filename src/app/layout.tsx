@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import ThemeProvider from "@/shared/components/ThemeProvider";
 import "./globals.css";
 
 // ÚNICO PONTO DE DECISÃO da família tipográfica do painel (SPE-002, FR-001/
@@ -26,11 +27,16 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
+    // suppressHydrationWarning: next-themes atualiza class/style da <html>
+    // em pré-hidratação (ThemeProvider abaixo) — só este nível é suprimido.
     <html
       lang="pt-BR"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <ThemeProvider>{children}</ThemeProvider>
+      </body>
     </html>
   );
 }
