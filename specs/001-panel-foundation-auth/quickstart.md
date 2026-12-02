@@ -10,9 +10,15 @@ da [spec](./spec.md); contratos em [contracts/](./contracts/).
 ## Pré-requisitos
 
 - pnpm 12, Node (versões do `package.json`).
-- **Modo real** (único modo — T046): `API_BASE_URL=http://localhost:8010`
-  no `.env.local`, com a "Passanorte API" rodando (`GET /openapi.json`,
-  título "Passanorte API"). O compare campo a campo do contrato foi
+- **Modo real** (único modo — T046): `API_BASE_URL=https://localhost:8443`
+  com a "Passanorte API" rodando — gateway **Kong TLS** (atualizado
+  2026-11-30, antes `:8010`): docs por serviço em `GET /openapi/auth.json`
+  (200). O cert do gateway é autoassinado (`passanorte-backend/secrets/edge.crt`)
+  e o Node rejeita por padrão, então o dev server é lançado com o cert no
+  trust (não comitável):
+  `API_BASE_URL=https://localhost:8443 NODE_EXTRA_CA_CERTS=/…/passanorte-backend/secrets/edge.crt pnpm dev`
+  — o `.env.local` também serve o `API_BASE_URL`, mas o `NODE_EXTRA_CA_CERTS`
+  só vale no shell. O compare campo a campo do contrato foi
   executado (2026-11-06) e as pendências de `role` foram resolvidas por
   login real.
 - **Credenciais de teste**: seeds reais do backend, fornecidas pelo owner

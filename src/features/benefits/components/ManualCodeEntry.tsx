@@ -3,7 +3,7 @@
 // ManualCodeEntry (SPE-06 T010 — FR-002/FR-014): entrada MANUAL do código
 // como alternativa à câmera — MESMO fluxo, mesma conferência, mesmo desfecho
 // (clarificação Q4 de 2ª sessão: a manual mantém ação própria de "validar";
-// a câmera valida automaticamente ao ler). Campo obrigatório 1–128
+// a câmera valida automaticamente ao ler). Campo obrigatório 1–64
 // (contrato/data-model) com vazio bloqueado LOCALMENTE, sem chamar a API
 // (edge case). Operável por teclado com label acessível (FR-014/Constraint 6).
 // Resolver RHF manual sobre o schema Zod (padrão do projeto — RouteForm
@@ -15,14 +15,14 @@ import Button from "@/shared/components/Button";
 
 const codeSchema = z
   .string()
-  // Trim por schema — só para validar o tamanho lógico (1–128) do código
+  // Trim por schema — só para validar o tamanho lógico (1–64) do código
   // sem contagens de espaços nas extremidades.
   .transform((value) => value.trim())
   .pipe(
     z
       .string()
       .min(1, "Informe o código de resgate exibido no app do turista.")
-      .max(128, "Código acima do limite do contrato (1–128)."),
+      .max(64, "Código acima do limite do contrato (1–64)."),
   );
 
 const manualResolver: Resolver<{ code: string }> = async (raw) => {
@@ -78,7 +78,7 @@ export default function ManualCodeEntry({ onValidated, disabled = false }: Manua
           id="manual-code"
           type="text"
           autoComplete="off"
-          maxLength={128}
+          maxLength={64}
           disabled={disabled || isSubmitting}
           aria-describedby={errors.code ? "manual-code-error" : undefined}
           className="text-body h-10 rounded-md border border-border bg-surface px-3 text-foreground outline-none focus:border-primary disabled:opacity-60"

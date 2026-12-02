@@ -7,7 +7,7 @@
 /** Corpo de validação E de concessão (contrato: RedemptionCreateRequest,
  * compartilhado pelos dois endpoints — §1 REAL e §2 esperado). */
 export type RedemptionCreateBody = {
-  /** Código único de resgate (1–128) — câmera (decode) ou entrada manual. */
+  /** Código único de resgate (1–64) — câmera (decode) ou entrada manual. */
   code: string;
   /** Ponto de retirada ≥ 1 — seletor da SPE-03; sugerido editável (FR-010). */
   spotId: number;

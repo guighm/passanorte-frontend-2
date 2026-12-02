@@ -6,8 +6,10 @@ modelo: [data-model.md](./data-model.md).
 
 ## Pré-requisitos
 
-1. **API real no ar** em `API_BASE_URL` (`http://localhost:8010` —
-   `.env.local`); conferir `GET /api/v1/health`.
+1. **API real no ar** em `API_BASE_URL` (`https://localhost:8443` — gateway
+   Kong TLS, 2026-11-30; antes `:8010`); conferir `GET /openapi/gamification.json`
+   (200). Cert autoassinado: `NODE_EXTRA_CA_CERTS=<…>/secrets/edge.crt`
+   no shell do dev server.
 2. **Contas**: administrador existente (seed da SPE-01) **e** funcionário —
    criar via painel (SPE-02) com credenciais geradas exibidas uma única vez;
    credenciais em variáveis locais (nunca em código, RNF10/Princípio III).

@@ -7,7 +7,7 @@ Guia de validação end-to-end. Detalhes de contrato em
 ## Pré-requisitos
 
 1. **API FastAPI real** ("Passanorte API") em execução em
-   `http://localhost:8010` (`GET /openapi.json` responde) — com dados de
+   `https://localhost:8443` (`GET /openapi/catalog.json` responde — Kong não roteia o `/openapi.json` global) — com dados de
    seed: ≥ 1 administrador e ≥ 2 pontos turísticos existentes (catálogo da
    SPE-03 alimenta o formulário de rota).
 2. **Painel** em execução (`pnpm dev`) — o túnel BFF
