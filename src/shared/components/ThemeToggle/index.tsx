@@ -22,7 +22,13 @@ export default function ThemeToggle({ className }: { className?: string }) {
   const { resolvedTheme, setTheme } = useTheme();
   const mounted = useSyncExternalStore(subscribeSempre, () => true, () => false);
 
-  const escuro = resolvedTheme === "dark";
+  // O visual inteiro (ícone/rótulo) fica colado ao que o SSR imprimiu
+  // até a hidratação terminar: resolvedTheme JÁ chega do provider no
+  // primeiro render do cliente (localStorage), o que gerava mismatch de
+  // hidratação (React + / -). O `mounted` do snap governa também o
+  // conteúdo, não só o disabled — o re-render pós-hidratação é
+  // síncrono e sem custo (mesmo mecanismo do useSyncExternalStore).
+  const escuro = mounted && resolvedTheme === "dark";
 
   return (
     <button
