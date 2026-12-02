@@ -87,6 +87,8 @@ export const NAV_ITEMS: { href: string; label: string; spec: string }[] = [
   { href: "/admin/attractions", label: "Pontos Turísticos", spec: "SPE-03" },
   { href: "/admin/events", label: "Eventos", spec: "SPE-04" },
   { href: "/admin/tours", label: "Rotas e Benefícios", spec: "SPE-05" },
+  { href: "/admin/partners", label: "Parceiros", spec: "SPE-09" },
+  { href: "/admin/coupons", label: "Cupons", spec: "SPE-09" },
   { href: "/admin/employees", label: "Funcionários", spec: "SPE-02" },
   { href: "/benefits", label: "Benefícios", spec: "SPE-06" },
 ];
