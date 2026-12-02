@@ -1,39 +1,41 @@
 # SPECS — PassaNorte (Painel Administrativo)
 
-> Especificações de features para construção com **Spec Kit**. Fonte dos requisitos: [`docs/SYSTEM_REQUIREMENTS.md`](./SYSTEM_REQUIREMENTS.md).
+> Especificações de features para construção com **Spec Kit**.
+>
+> **Fonte dos requisitos: [`../PassaNorte_Matriz_de_Rastreabilidade_MVP.md`](../../PassaNorte_Matriz_de_Rastreabilidade_MVP.md) (v2.0, 17/11/2026).**
+> [`docs/SYSTEM_REQUIREMENTS.md`](./SYSTEM_REQUIREMENTS.md) é a transcrição da versão **antiga** (v1, planilha SPD) e está **supersedida** — as IDs citadas nas specs devem ser as da Matriz v2.0.
 
 ## 1. Contexto e Escopo
 
-- **Este repositório é o Painel Administrativo em React** (RNF04): aplicação **Next.js 16 (App Router) + React 19 + TypeScript + Tailwind CSS 4**, com estrutura feature-based em `src/features/<modulo>` e `src/shared`.
-- **Backend fora deste repositório:** API RESTful Python/FastAPI + Pydantic (RNF03), consumida via contrato OpenAPI/Swagger (`/docs`).
-- **Aplicação Passaporte (turista) fora de escopo** deste repositório: é o app mobile em Kotlin/Jetpack Compose (RNF05). Requisitos turista (RF22–RF39) **não** geram specs aqui — mas o dashboard consome os dados que eles produzem (visitações, acessos, perfis).
+- **Este repositório é o Painel Administrativo em React** (RNF03 v2.0): aplicação **Next.js 16 (App Router) + React 19 + TypeScript + Tailwind CSS 4**, com estrutura feature-based em `src/features/<modulo>` e `src/shared`.
+- **Backend fora deste repositório:** API RESTful Python/FastAPI + Pydantic (RNF02), consumida via contrato OpenAPI/Swagger (`/docs`).
+- **Aplicação Passaporte (turista) fora de escopo** deste repositório: é o app mobile em Kotlin/Jetpack Compose (RNF04). Requisitos turista (RF16–RF22, RF25, RF35–RF43) **não** geram specs aqui — mas o dashboard consome os dados que eles produzem (visitações, acessos, perfis).
 
-### Requisitos atribuídos a este repositório
+> **⚠️ Mudança de versão dos requisitos (02/12/2026).** As SPE-01..08 abaixo foram especificadas e implementadas sobre a v1 (brindes físicos, `username`, funcionário com papel fixo). A Matriz v2.0 revogou o modelo de recompensas (guaranás + cupons de parceiros, sem brindes físicos). A análise completa está em [`docs/RELATORIO-alinhamento-matriz-v2.md`](./RELATORIO-alinhamento-matriz-v2.md). Consequências:
+> - SPE-01..08 **existem e funcionam** no modelo v1; as que citar “(retrofit)” precisam de converge contra a Matriz v2.0.
+> - SPE-09 e SPE-10 são **novas** e cobrem o domínio Benefícios, que não existe em nenhum dos lados ainda.
+> - O domínio novo depende do backend expor os microsserviços Benefícios/Identidade da Matriz (RF05, RF10, RF11) via Swagger.
 
-| RF | Requisito | Spec |
-| --- | --- | --- |
-| RF02 | Login do painel | SPE-01 |
-| RF03 | RBAC (admin total, funcionário restrito) | SPE-01 |
-| RF04 | Cadastro de funcionário | SPE-02 |
-| RF05 | Edição/remoção de funcionário | SPE-02 |
-| RF06 | Dashboard — mapa de calor | SPE-07 |
-| RF07 | Dashboard — contador de acessos | SPE-07 |
-| RF08 | Dashboard — ranking de pontos | SPE-07 |
-| RF09 | Dashboard — países de origem | SPE-07 |
-| RF10 | Dashboard — interesses | SPE-07 |
-| RF11 | Cadastro de ponto turístico | SPE-03 |
-| RF12 | Edição/remoção de ponto | SPE-03 |
-| RF13 | Categorização | SPE-03 |
-| RF14 | Cronograma de funcionamento | SPE-03 |
-| RF15 | Status do ponto | SPE-03 |
-| RF16 | Cadastro de evento | SPE-04 |
-| RF17 | Edição/remoção de evento | SPE-04 |
-| RF18 | Cadastro de rota turística | SPE-05 |
-| RF19 | Edição/remoção de rota | SPE-05 |
-| RF20 | Estoque de brindes | SPE-05 |
-| RF21 | Escaneamento para concessão de brinde | SPE-06 |
+### Requisitos atribuídos a este repositório (IDs da Matriz v2.0)
 
-**Fora de escopo (não geram spec aqui):** RF01 (script de credenciais — roda no backend), RF22–RF39 (app do turista), RNF02/RNF03/RNF05 (microsserviços, API FastAPI, mobile Kotlin).
+| RF | Requisito | Spec | Situação |
+| --- | --- | --- | --- |
+| RF02 | Login no painel | SPE-01 | ✅ Implementado — retrofit leve: trocar `username` por **e-mail** |
+| RF03 | RBAC (Administrador total, Fornecedor só validação) | SPE-01 | ✅ Implementado — retrofit: renomear papel “funcionário” → **Fornecedor** |
+| RF04 | Gestão de funcionários (perfil escolhido + vínculo com parceiro) | SPE-02 | ✅ v1; **retrofit** (e-mail, senha, perfil, parceiro) |
+| RF05 | Gestão de parceiros | **SPE-09** | ❌ Novo |
+| RF06 | Gestão de pontos turísticos | SPE-03 | ✅ v1 — **retrofit** (endereço, imagem, duração, remoção lógica) |
+| RF07 | Cronograma e status de funcionamento | SPE-03 | ✅ Implementado — retrofit leve (suporte a 24h, se contrato expuser) |
+| RF08 | Gestão de eventos | SPE-04 | ✅ v1; **retrofit** (título, início com hora, fim opcional) |
+| RF09 | Gestão de rotas (guaranás, sem brindes físicos) | SPE-05 | ✅ v1; **retrofit grande** |
+| RF10 | Gestão de cupons | **SPE-09** | ❌ Novo |
+| RF11 | Validação de código de resgate de cupom | **SPE-10** | ❌ Reescrita do fluxo da SPE-06 |
+| RF12 | Indicadores gerais (5 métricas, incl. guaranás) | SPE-07 | ✅ parcial; **retrofit** (depende do domínio de guaranás) |
+| RF13 | Ranking de pontos mais visitados | SPE-07 | ✅ Implementado |
+| RF14 | Mapa de calor de visitas (OSM/Leaflet) | SPE-07 | ✅ Implementado |
+| RF15 | Distribuição por país e interesses | SPE-07 | ✅ Implementado |
+
+**Fora de escopo (não geram spec aqui):** RF01 (script de credenciais — roda no backend), RF16–RF22, RF25, RF35–RF43 (app do turista / chatbot), RNF01/RNF02/RNF04 (microsserviços, API FastAPI, app Kotlin). RNF16 (auditoria) é gravado pelo backend — o painel não tem tela de auditoria no MVP.
 
 ---
 
@@ -60,6 +62,8 @@ Para **cada spec da lista**, na ordem de implementação da Seção 3, executar 
 
 ## 3. Ordem de implementação
 
+### 3.1 — SPE-01..08: construídas sobre a v1 (status: implementadas / pendentes de retrofit)
+
 | Ordem | Spec | Nome | Complexidade | Depende de |
 | --- | --- | --- | --- | --- |
 | 1 | SPE-01 | Fundações e Autenticação do Painel | Média | — |
@@ -71,13 +75,23 @@ Para **cada spec da lista**, na ordem de implementação da Seção 3, executar 
 | 7 | SPE-07 | Dashboard e Insights | Alta | SPE-03 (dados de visita via API) |
 | 8 | SPE-08 | Tipografia do Projeto | Baixa | SPE-01 (pode rodar em paralelo a SPE-02/03) |
 
-> SPE-02, SPE-03 (e derivadas) podem ser construídas **em paralelo** depois de SPE-01.
-> SPE-08 (tipografia) também é paralela a SPE-02/03: é refinamento de fundação de UI
-> aplicado às telas existentes e consumido pelas specs seguintes.
+### 3.2 — Trabalho a partir da Matriz v2.0 (ordem a executar)
+
+| Ordem | Esforço | Requisitos v2 | Depende de | Observação |
+| --- | --- | --- | --- | --- |
+| 1 | **SPE-09** — Parceiros e Cupons (domínio novo) | RF05, RF10 | Backend expor Swagger do domínio Benefícios | Destrava SPE-02 (vínculo) e SPE-10 (validação) e parte de RF12 |
+| 2 | **SPE-10** — Validação de código de resgate (reescrita da SPE-06) | RF11 | SPE-09 + contrato do microserviço Benefícios | Reaproveita scaffolding de QR/desfechos da SPE-06 |
+| 3 | **Retrofits** das SPE-01/02/04/05 — via `converge` de cada spec contra a Matriz v2.0 | RF02, RF04, RF08, RF09 | Acordar mudanças de contrato com o backend (listadas de uma vez; ver Relatório) | Listar **todas** as mudanças de contrato num único pedido ao backend: e-mail/senha/perfil/parceiro (RF04), título + início com hora + fim (RF08), recompensa guaranás + categorias + mín. 2 pontos + sem brinde (RF09) |
+| 4 | **Retrofit da SPE-03** (Ponto: endereço, imagem, duração, remoção lógica) e da **SPE-07** (RF12 completo) | RF06, RF12 | Retrofits da ordem 3 (RF12 completa com guaranás) | Dashboard é o primeiro da lista de corte da própria Matriz — não adiantar |
+| 5 | SPE-06 v1 (concessão de brinde) | — | SPE-10 | **Descontinuada**: é substituída pela SPE-10; manter o scaffolding, descartar conceitos (estoque, ponto de retirada, brinde físico) |
+
+> Retrofits da ordem 3–4 devem ser executados via `/speckit.converge` sobre as SPEs existentes (a Matriz v2.0 e o Relatório de alinhamento servem de entrada) — não como specs novas.
 
 ---
 
 ## 4. Especificações
+
+> **Nota de versão (02/12/2026):** as entradas SPE-01..08 abaixo foram escritas sobre os requisitos v1 (`SYSTEM_REQUIREMENTS.md`) e citam IDs/objetos da v1 (brindes físicos, RF11–RF21 antigos…). Os IDs corretos da v2.0 de cada SPE estão na tabela da Seção 1. SPE-06 está **descontinuada** (substituída pela SPE-10); suas SPEs citadas nas retrofits serão atualizadas via `converge`.
 
 ### SPE-01 — Fundações e Autenticação do Painel
 
@@ -178,7 +192,9 @@ Para **cada spec da lista**, na ordem de implementação da Seção 3, executar 
 
 ---
 
-### SPE-06 — Concessão de Brindes (Funcionário)
+### SPE-06 — Concessão de Brindes (Funcionário) *(descontinuada — substituída pela SPE-10; ver nota de versão da Seção 4)*
+
+> ⚠️ **Descontinuada pela Matriz v2.0 (02/12/2026):** o modelo de brindes físicos com estoque e ponto de retirada foi revogado. O fluxo desta SPE foi implementado e funciona no modelo v1; o scaffolding (scanner QR, desfechos tipados) será reaproveitado pela SPE-10. Entende-se os requisitos originais abaixo apenas por histórico.
 
 **Requisitos:** RF21 · **Módulo:** Gamificação e Benefícios (área do funcionário)
 
@@ -238,11 +254,53 @@ Para **cada spec da lista**, na ordem de implementação da Seção 3, executar 
 /speckit.specify Tipografia do projeto do painel administrativo PassaNorte (fundação de UI, paralela a SPE-02/03, dependente da SPE-01). Definir a família tipográfica do painel em uma única decisão documentada: via next/font (fonte gratuita/open source conforme RNF15, ou stack de sistema com fallback declarado) — nenhum import de fonte por CDN (Princípio III da constituição). Estabelecer a escala tipográfica canônica como tokens no @theme do Tailwind 4 (display, h1–h6, corpo, legenda e código, com tamanho, altura de linha, peso, tracking e cor associados), refatorando os componentes e telas existentes (Button, states, PanelHeader, PanelSidebar, LoginForm, shell e placeholders) para consumir somente esses tokens — sem tamanhos ad hoc fora de src/shared. Registrar as regras de uso por contexto (títulos, navegação, formulários, feedback) e os requisitos de acessibilidade (legibilidade mínimo, hierarquia para leitores de tela); especificar números tabulares para contadores/tabelas usados pelo dashboard (SPE-07). A spec é agnóstica de tecnologia para a escolha de fonte, mas fixa os tokens como contrato de UI para as features seguintes.
 ```
 
+### SPE-09 — Parceiros e Cupons (domínio Benefícios v2)
+
+**Requisitos:** RF05, RF10 · **Cross (RNF):** RNF08 (resgate atômico/idempotente — backend) · **Módulo:** Cupons e Parceiros
+
+**Objetivo:** CRUD administrativo do domínio novo da v2: empresas parceiras (base do vínculo com fornecedores, RF04) e cupons trocáveis por guaranás (custo, limite, condições).
+
+**Inclui:**
+- **Parceiros (RF05):** cadastro, edição e desativação lógica — nome, CNPJ (dígitos verificadores validados, único), contato (opcional), ativo. Parceiro desativado deixa de ser opção em **novos** cupons, sem afetar os existentes.
+- **Cupons (RF10):** cadastro, edição e desativação — parceiro (CNPJ) ativo obrigatório, título, descrição do benefício, condições de utilização, custo ≥ 1 e limite disponível ≥ 1 (RN14/RN15/RN16).
+- **Desativação de cupom (P03):** códigos já gerados continuam válidos na validação (SPE-10); apenas novos resgates são bloqueados — **pendência a confirmar com o time antes de implementar**.
+- **Validade (P04):** fora do MVP; as condições são texto livre.
+- Listagem em `DataTable`; **sem** tela de validação nesta SPE (fluxo do Fornecedor é a SPE-10).
+
+**Prompt:**
+
+```text
+/speckit.specify Gestão de parceiros e cupons do painel PassaNorte, cobrindo RF05 e RF10 da Matriz de Rastreabilidade v2.0 (docs/RELATORIO-alinhamento-matriz-v2.md e ../PassaNorte_Matriz_de_Rastreabilidade_MVP.md — acesso administrador, reforçando RBAC da SPE-01). Este é o domínio NOVO da v2.0: não existe código nem contrato OpenAPI para ele ainda — a spec deve definir o contrato esperado (microserviço Benefícios) a partir da Matriz e do padrão de contratos de specs/ (compare contra o Swagger real é task obrigatória, como na SPE-01 — Governança 5). (1) Parceiros (RF05): CRUD com nome, CNPJ validado com dígitos verificadores e único, contato opcional e flag ativo (desativação lógica); parceiro desativado não aparece como opção para NOVOS cupons (RN16), sem afetar cupons já cadastrados. (2) Cupons (RF10): CRUD com parceiro ativo obrigatório, título, descrição do benefício, condições de utilização (texto livre — validade de cupom é pós-MVP, P04), custo em guaranás ≥ 1 e limite disponível ≥ 1 (RN14/rn16/rn15); desativação (RN14) segue P03: códigos já gerados permanecem válidos, só novos resgates são bloqueados (confirmar pendência na clarify). Nenhum conceito de brinde físico, estoque ou ponto de retirada. Os códigos de resgate e o saldo de guaranás são geridos no backend (resgate atômico/idempotente, RNF08) — o painel apenas cadastra e reflete. Estrutura em src/features/<modulo> seguindo os padrões das SPE-01..05 (cliente HTTP compartilhado, DataTable, estados de carregamento/erro).
+```
+
+---
+
+### SPE-10 — Validação de Código de Resgate de Cupom (Fornecedor)
+
+**Requisitos:** RF11 · **Cross (RNF):** RNF08 (validação única sob concorrência — backend), RNF16 (auditoria da validação — backend) · **Módulo:** Cupons (validação) — área do Fornecedor
+
+**Objetivo:** reescrever o fluxo da SPE-06 para o modelo v2.0: o Fornecedor valida o código do cupom lido de QR Code ou digitado, confirmando uso único. **Substitui a SPE-06** — o scaffolding é reaproveitado; o modelo v1 (rota concluída + brinde + estoque + ponto de retirada) é descartado.
+
+**Inclui:**
+- Leitura do código (RF11): câmera do navegador (@zxing, já na SPE-06) e entrada manual; limite de 1–64 mantido se o contrato confirmar.
+- Validação: código existe, cupom do resgate está **ativo**, cupom pertence ao **parceiro do Fornecedor** (RN18) e código **ainda não utilizado** — desfeços: sucesso / inexistente / já usado / cupom de outro parceiro (nunca colapsar em mensagem genérica — padrão FR-006 da SPE-06).
+- Confirmação: backend marca o código como utilizado, registrando quem validou e quando (RNF16); recusa sem efeito em caso de corrida (RNF08 — dois fornecedores no mesmo código, só um sucesso).
+- Sem estoque, sem ponto de retirada, sem rota concluída: remover `pickupSpotId` e `available` do modelo.
+- **Reforço de RBAC (RF03):** única área acessível ao Fornecedor — a nomenclatura do papel passa de “funcionário” para **Fornecedor** no retrofit da SPE-01/02.
+
+**Prompt:**
+
+```text
+/speckit.specify Reescrita do fluxo de validação do painel PassaNorte para o modelo v2.0, cobrindo RF11 da Matriz de Rastreabilidade (substituindo a SPE-06/007-gift-redemption, que implementa o modelo v1 de brindes físicos). A área do Fornecedor (/benefits) valida um código de resgate de cupom: leitura por câmera do navegador (scanner QR já existente) e entrada manual. O servidor confirma que o código existe, pertence a cupom ativo do parceiro ao qual o fornecedor está vinculado (RN18) e ainda não foi usado; então marca como utilizado, registrando quem validou e quando (RNF16, backend). Desfechos distintos, nunca colapsados em mensagem genérica: sucesso, código inexistente, já usado (qual fornecedor concedeu? exibir quem/quando se o contrato trouxer) e cupom de outro parceiro. Concorrência é do backend (RNF08): dois fornecedores validando o mesmo código ao mesmo tempo resultam em um único sucesso. Reaproveitar o scaffolding do fluxo existente (decode de QR, desfechos tipados, confirmação) e remover os conceitos da v1: brinde físico, estoque, ponto de retirada (pickupSpotId) e rota concluída (enrollmentStatus). Definir o contrato esperado dos endpoints de validação do microserviço Benefícios a partir da Matriz v2.0 e do padrão de specs/; compare contra o Swagger real é task obrigatória. RBAC: única área acessível ao Fornecedor (RF03).
+```
+
 ---
 
 ## 5. Rastreabilidade
 
-- Requisitos detalhados: [`docs/SYSTEM_REQUIREMENTS.md`](./SYSTEM_REQUIREMENTS.md).
+- **Requisitos: Matriz de Rastreabilidade v2.0** — [`../PassaNorte_Matriz_de_Rastreabilidade_MVP.md`](../../PassaNorte_Matriz_de_Rastreabilidade_MVP.md) (fonte da verdade desde 17/11/2026).
+- Requisitos antigos (v1, **supersedidos**): [`docs/SYSTEM_REQUIREMENTS.md`](./SYSTEM_REQUIREMENTS.md).
+- Análise de alinhamento v1 ↔ v2.0 deste repo: [`docs/RELATORIO-alinhamento-matriz-v2.md`](./RELATORIO-alinhamento-matriz-v2.md).
 - Princípios do projeto: [`docs/CONSTITUTION.md`](./CONSTITUTION.md) (v1.0.0, ratificada em 2026-10-30) — regra: `/speckit.analyze` é gate obrigatório antes de implementar, e a ordem da Seção 3 não é abandonada sem atualizar este documento antes.
 - Modelos de artefatos: `.specify/templates/`.
 - Atenção às diretrizes em `AGENTS.md`: ler os guias relevantes em `node_modules/next/dist/docs/` antes de escrever código Next.js — APIs e convenções podem divergir de versões antigas do framework.

@@ -34,3 +34,22 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## SPE-09 — Parceiros e Cupons (domínio Benefícios v2.0)
+
+Áreas `/admin/partners` e `/admin/coupons` (RF05/RF10 da Matriz de
+Rastreabilidade v2.0), construídas sobre o **contrato esperado**
+`specs/009-partners-coupons/contracts/benefits-api.md` porque o microserviço
+Benefícios ainda não existe no Swagger real.
+
+- **Modo mock governado (TEMPORÁRIO):** rodar com
+  `NEXT_PUBLIC_BENEFITS_MOCKS=1 pnpm dev` — o flag é lido uma única vez em
+  `src/shared/lib/mocks.ts` e alimenta deterministicamente dados fictícios
+  (`src/features/{partners,coupons}/api/mocks.ts`). Sem o flag, as telas
+  tentam a API real via túnel BFF (404/endpoints inexistentes até o backend
+  expor o domínio).
+- **Compare de contrato (gate de encerramento — Governança 5):** comparar o
+  contrato esperado campo a campo contra o Swagger real, atualizar
+  contrato/spec com divergências, fazer o flip (remover mocks + flag) e
+  reexecutar os cenários C1–C6 de `specs/009-partners-coupons/quickstart.md`
+  contra a API real.

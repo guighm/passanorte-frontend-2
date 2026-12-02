@@ -1,6 +1,8 @@
 # Levantamento de Requisitos — PassaNorte
 
 > Transcrição do documento `docs/SPD-PassaNorte.xlsx` (aba: "Levantamento De Requisitos").
+>
+> ⚠️ **SUPERSEDIDO (02/12/2026):** este documento registra a **v1** dos requisitos. A fonte de verdade atual é a **Matriz de Rastreabilidade v2.0** (`../PassaNorte_Matriz_de_Rastreabilidade_MVP.md`), que revogou o modelo de brindes físicos (guaranás + cupons de parceiros) e renomeou/os renumeras os requisitos — use a aba "De-Para" da Matriz para mapear as IDs antigas. Análise do impacto no painel: [`RELATORIO-alinhamento-matriz-v2.md`](./RELATORIO-alinhamento-matriz-v2.md). Mantido apenas por referência histórica.
 
 ## Identificação do Projeto
 

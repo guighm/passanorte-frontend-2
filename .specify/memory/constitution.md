@@ -1,7 +1,18 @@
 <!--
   Sync Impact Report
   ==================
-  Version change: 2.1.0 → 2.2.0
+  Version change: 2.1.0 → 2.2.0 (SPE-09, esclarecimento → PATCH — sem bump: 2.2.0 vigora)
+  Modified principles: IV (esclarecimento 2026-12-02, precedente 1.2.1) — mapa de
+    rotas do App Router passa a incluir as novas áreas administrativas do domínio
+    Benefícios v2.0 (Matriz de Rastreabilidade, RF05/RF10): `admin/partners` e
+    `admin/coupons` (features `src/features/partners` e `src/features/coupons`).
+    Nenhuma dependência nova; nada mais muda.
+  Added sections: (none)
+  Removed sections: (none)
+  Follow-up TODOs: (none)
+  Motivo da emenda: task T028 da SPE-09 — rotas novas dentro da árvore vigente
+    precisam constar do mapa do Princípio IV (só acrescento ao mapa existente).
+
   Modified principles: Constraint 4 — dependência `recharts` 3.x (MIT,
     peer-deps oficiais React 19; 3.10.1 já presente no package.json) sancionada
     como biblioteca de gráficos do Dashboard (SPE-07): `LineChart` para a série
@@ -55,8 +66,8 @@
     era o mapa de rotas do App Router, acrescentado ao Princípio IV
     (esclarecimento → PATCH).
   Modified principles: IV (agora cita também o mapa de rotas do App Router:
-    route group `(panel)` com admin/{dashboard,attractions,events,tours,employees}
-    e benefits, mais `login/` e o túnel BFF `src/app/api/proxy/[...path]`;
+    route group `(panel)` com admin/{dashboard,attractions,events,tours,employees,
+    partners,coupons} e benefits, mais `login/` e o túnel BFF `src/app/api/proxy/[...path]`;
     novas telas só entram nessa árvore).
   Added sections: (none)
   Removed sections: (none)
@@ -132,7 +143,8 @@ gratuitas ou open source (RNF15, caráter acadêmico).
 ### IV. Estrutura Feature-Based e Portabilidade
 
 As rotas vivem em `src/app` sob o route group `(panel)` —
-`(panel)/admin/{dashboard,attractions,events,tours,employees}` +
+`(panel)/admin/{dashboard,attractions,events,tours,employees,
+partners,coupons}` +
 `(panel)/benefits` — além de `src/app/login` e do túnel BFF
 `src/app/api/proxy/[...path]`; toda tela nova entra nessa árvore, sem rotas
 fora dela. O código é organizado em `src/features/<módulo>` — por subpastas
