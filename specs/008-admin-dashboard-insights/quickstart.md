@@ -1,8 +1,10 @@
 # Quickstart: Dashboard e Insights (SPE-07)
 
 Roteiro de validação ponta a ponta da feature. Pré-requisitos: backend
-FastAPI no ar em `http://localhost:8010` (endpoints `/api/v1/dashboard/*`
-— tag `Dashboard`), `.env.local` com `API_BASE_URL`, dados semearáveis
+FastAPI no ar em `https://localhost:8443` (gateway Kong TLS — doc em
+`GET /openapi/insights.json`; endpoints `/api/v1/dashboard/*` — tag
+`Dashboard`; cert autoassinado ⇒ `NODE_EXTRA_CA_CERTS=<…>/secrets/edge.crt`
+no shell do dev server), env com `API_BASE_URL`, dados semearáveis
 (visitações/acessos/perfis vêm do **app do turista** — coleta é do backend,
 FR-009).
 
@@ -81,5 +83,5 @@ exposto como estado de erro do card.
 ## Compare de contrato (antes de encerrar — Governança 5)
 
 Comparar `contracts/dashboard-api.md` campo a campo contra
-`http://localhost:8010/docs` (tag `Dashboard`); divergências atualizam spec +
+`https://localhost:8443/openapi/insights.json` (Kong não roteia /docs global); divergências atualizam spec +
 contrato antes de reexecutar tasks. Já verificado em 2026-11-10 na extração.

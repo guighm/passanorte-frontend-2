@@ -3,15 +3,16 @@
 **Date**: 2026-11-06 | **Spec**: [spec.md](./spec.md) | **Plan**: [plan.md](./plan.md)
 
 Cenários de validação ponta a ponta contra a **API real** ("Passanorte API"
-em `http://localhost:8010`). Camada de dados client-side (TanStack Query +
+em `https://localhost:8443`). Camada de dados client-side (TanStack Query +
 túnel BFF — padrão SPE-02). Referências: [contracts/spots-api.md](./contracts/spots-api.md)
 · [data-model.md](./data-model.md) · [research.md](./research.md).
 
 ## Pré-requisitos
 
 ```bash
-curl -fsS http://localhost:8010/health    # {"status":"ok","database":"ok"}
-API_BASE_URL=http://localhost:8010        # .env.local (nunca em artefatos)
+curl -fsSk https://localhost:8443/openapi/catalog.json -o /dev/null    # 200 (Kong não roteia /health)
+API_BASE_URL=https://localhost:8443        # env do dev server (nunca em artefatos)
+NODE_EXTRA_CA_CERTS=/caminho/para/passanorte-backend/secrets/edge.crt  # cert autoassinado — só vale no shell
 # Mapa: OpenStreetMap via react-leaflet (emenda 2.0.0) — sem chave nem billing
 pnpm dev ; pnpm build && pnpm lint        # sem erros (Constraint 6)
 ```

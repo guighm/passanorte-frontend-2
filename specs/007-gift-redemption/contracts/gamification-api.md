@@ -22,7 +22,7 @@ code (201; 409 already used or insufficient stock — the code stays valid;
 404 unknown code/spot — RF36/Q3)"*; schema da request: *"staff only"*.
 
 - **Request** `RedemptionCreateRequest` — `additionalProperties: false`:
-  - `code`: string, 1–128
+  - `code`: string, 1–64 (compare T019 2026-11-30 — openapi antigo dizia 1–128)
   - `spotId`: int ≥ 1 — ponto de retirada (semântica exata: probe P4)
 - **Responses**:
   - `201` → `RedemptionView`:
@@ -38,18 +38,17 @@ code (201; 409 already used or insufficient stock — the code stays valid;
   - `401/403` sessão/papel (probe P1: qual papel concede)
   - `422` payload inválido (`validation_error`)
 
-## 2. Validação — ESPERADO: `POST /api/v1/gamification/redemptions/validate`
+## 2. Validação — REAL (2026-11-30): `POST /api/v1/gamification/redemptions/validate`
 
-Contrato registrado para o backend implementar/confirmar (clarificação Q1 da
-spec). Enquanto não publicado, a UI opera com **mock governado** (D4 do
-research): `VALIDATE_ENDPOINT_LIVE = false` em
-`features/benefits/api/queries.ts` + fixture fiel abaixo. Requisito funcional
+Contrato confirmado pelo adaptador `rewards_panel` do backend (compare
+T019 de 2026-11-30 — ver "Resultados do compare" no fim do documento).
+Requisito funcional
 da etapa (US1, FR-003): validar **sem consumir** o código e retornar os dados
 de conferência.
 
 - **Request**: mesmo corpo de §1 (`RedemptionCreateRequest`) — sem efeito no
   estoque nem no estado do código.
-- **Response `200` (esperado) → `RedemptionPreviewView`**:
+- **Response `200` → `RedemptionPreviewView`**:
   `{ code, codeStatus: "valid", route: { id, name },
      enrollmentStatus: "completed",
      prize: { id, name, stockQuantity, available: boolean },
@@ -148,3 +147,33 @@ a UI depender deles.
   sessão — cleanup manual do owner; descrever nomes ao deletar). Turista
   fixture `probe.spe06@exemplo.com` preservado para a validação de navegador
   (T020). Funcionário de teste revogado (sem credencial residual).
+
+## 5. Resultados do compare + flip (2026-11-30 — T019 executado)
+
+Compare campo a campo do contrato (§1+§2) contra o adaptador real
+(`rewards_panel` no backend — endpoints roteados pelo Kong para o papel
+`admin|employee`) e probe de runtime pela sessão do painel (túnel BFF):
+
+- **P6 — RESOLVIDA**: `GET /gamification/pickup-spots` retorna
+  `{"items":[{"id":<número>, "name":"<string>"}]}` (ids em formato numérico)
+  — parser `parsePickupSpots` casado; catálogo real consumido na UI.
+- **P2 — RESOLVIDA**: `POST /gamification/redemptions/validate` responde
+  `200` com `RedemptionPreviewView` (§2) quando o código é válido; erro de
+  negócio segue o `PanelApiError` do painel:
+  `{"errorCode":"resource_not_found","message":"...","details":[{}]}`
+  com `404` para código desconhecido (probe real) — mensagem assinada
+  (não é mais o genérico "Not Found" da deriva de 2026-11-10).
+- **P1 — PARCIAL**: 404 de código desconhecido confirmado por probe.
+  409 (já utilizado × sem estoque × rota incompleta) tem mensagem assinada
+  de negócio no backend (`panel_conflict`), mas a distinção
+  código-erro × status precisa de códigos emitidos.
+- **P5 — BLOQUEADA pelo app do turista**: concessão real está roteada, porém
+  **não existe emissão de `RedeemCode` no backend atual** (nem no app mobile
+  da SPE-06 turista): o caminho feliz (201 + baixa + invalidação) não é
+  exercutável até a usina de códigos existir. Pendência de backend/turista,
+  não de painel.
+- **Governação (Princípio I)**: flip executado — `REDEMPTIONS_ENDPOINTS_LIVE`
+  removida de `features/benefits/api/queries.ts` (endpoints passam a ser a
+  única via), `src/features/benefits/api/mock.ts` **removida** e marcador
+  `// MOCK (temporary)` eliminado. Nenhuma tela sabia do mock antes; nenhuma
+  tela muda agora (Princípio V mantido).

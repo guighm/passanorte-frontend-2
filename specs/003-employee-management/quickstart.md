@@ -10,7 +10,8 @@
 > recarregamento de página/servidor. Demais cenários inalterados.
 
 Cenários de validação de ponta a ponta da feature contra a **API real**
-("Passanorte API" em `http://localhost:8010`). Executar após
+("Passanorte API" em `https://localhost:8443` — gateway Kong TLS,
+atualizado 2026-11-30, antes `:8010`). Executar após
 `/speckit-implement` concluir as tasks. Referências: contrato
 [contracts/employees-api.md](./contracts/employees-api.md), modelo
 [data-model.md](./data-model.md), detalhes de decisão [research.md](./research.md).
@@ -18,11 +19,13 @@ Cenários de validação de ponta a ponta da feature contra a **API real**
 ## Pré-requisitos
 
 ```bash
-# 1. API real rodando
-curl -fsS http://localhost:8010/health    # {"status":"ok","database":"ok"}
+# 1. API real rodando (Kong não roteia /health — probe por docs do serviço)
+curl -fsSk https://localhost:8443/openapi/auth.json -o /dev/null    # 200
 
-# 2. Env do painel apontando para a API real (.env.local — nunca em artefatos)
-API_BASE_URL=http://localhost:8010
+# 2. Env do painel apontando para a API real (nunca em artefatos); o cert
+#    TLS é autoassinado — NODE_EXTRA_CA_CERTS precisa estar no shell
+export API_BASE_URL=https://localhost:8443
+export NODE_EXTRA_CA_CERTS=/caminho/para/passanorte-backend/secrets/edge.crt
 
 # 3. Painel rodando
 pnpm dev
@@ -60,7 +63,7 @@ Faça login como **administrador** (funcionário verá apenas `/benefits`).
 | 1.1 | Abrir `/admin/employees` | Tabela de todos os funcionários (nome, usuário, status, datas), total exibido, ordenação alfabética estável por nome |
 | 1.2 | Observar entrada da rota (primeira visita; revisita deve vir do cache) | Carregamento distinto (`isLoading`/`isPending` do useQuery), sem flash de "sem dados"; revisita instantânea via cache (REVISÃO 2) |
 | 1.3 | API sem funcionários (banco limpo) | `EmptyState` com chamada acionável para cadastrar |
-| 1.4 | Derrubar a API (`API_BASE_URL` inválida ou parar `:8010`) e recarregar | `ErrorState` acionável com nova tentativa; tela não travada (SC-006) |
+| 1.4 | Derrubar a API (`API_BASE_URL` inválida ou parar o gateway `:8443`) e recarregar | `ErrorState` acionável com nova tentativa; tela não travada (SC-006) |
 
 ### US2 — Cadastro + credencial única
 

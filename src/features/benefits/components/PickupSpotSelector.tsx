@@ -2,7 +2,7 @@
 
 // PickupSpotSelector (SPE-06 — P6 do contrato/research D3+): seletor do
 // ponto de retirada alimentado pelo CATÁLOGO DO PAPEL
-// (`GET /gamification/pickup-spots` — contrato esperado com mock governado,
+// (`GET /gamification/pickup-spots` — endpoint real, T019 2026-11-30;
 // D4+). Componente local JUSTIFICADO: o `SpotSelector` de
 // `@/features/events` está acoplado ao catálogo administrativo da SPE-03
 // (`GET /tourist-spots` — 403 para o funcionário, probe real; P6) e mudar a

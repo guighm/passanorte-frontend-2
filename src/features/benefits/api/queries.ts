@@ -3,21 +3,19 @@
 // Query sobre o túnel BFF (Constraint 5 — única via client-side), parsers
 // puros em `contract.ts` (Princípio I).
 //
-// MOCK GOVERNADO ÚNICO (clarificação Q1 da spec, research D4 ampliado pelo
-// probe do T005 — ver "Resultados do probe" de contracts/gamification-api.md):
-// o runtime atual NÃO rotea NENHUM dos dois endpoints (`/redemptions` e
-// `/redemptions/validate` 404 de rota apesar de documentados no openapi —
-// deriva registrada). Enquanto `REDEMPTIONS_ENDPOINTS_LIVE = false` ambos
-// resolvem via `mock.ts` (fixture fiel ao contrato), com o marcador
-// `// MOCK (temporary): remove when /gamification/redemptions* is live`.
-// O flip da chave acontece na task de compare de contrato (T019 —
-// Governança 5), que também REMOVE `mock.ts`. Quando live:
-// - concessão: `POST /gamification/redemptions` — backend efetua baixa e
-//   invalida (Princípio II — o painel apenas reflete o `RedemptionView`).
+// ENDPOINTS REAIS (flip do mock governado — T019 executado 2026-11-30):
+// o backend passou a rotear os três endpoints do papel (adaptador
+// `rewards_panel`, com Kong re-roteado — probe real contra o runtime):
 // - validação: `POST /gamification/redemptions/validate` — SEM consumir.
 // A validação NÃO altera estado do código nem do estoque (FR-003): não há
 // o que invalidar em cache nesta feature — comentário deliberado.
-// MOCK (temporary): remove when /gamification/redemptions* is live
+// - concessão: `POST /gamification/redemptions` — backend efetua baixa e
+//   invalida (Princípio II — o painel apenas reflete o `RedemptionView`).
+// - catálogo do papel: `GET /gamification/pickup-spots` (P6).
+// O mock foi removido (`mock.ts` não existe mais); o compare campo a campo
+// do contrato está registrado em contracts/gamification-api.md (§5) e em
+// T019. Pendências de negócio (códigos emitidos) são do app do turista —
+// ver "Pendências" do contrato.
 
 import {
   useMutation,
@@ -32,15 +30,7 @@ import {
   parseRedemptionView,
   type ValidationResolution,
 } from "@/features/benefits/api/contract";
-import { mockConcedeCode, mockPickupSpots, mockValidateCode } from "@/features/benefits/api/mock";
 import type { RedemptionCreateBody, RedemptionView } from "@/features/benefits/types";
-
-/**
- * Chave ÚNICA do mock governado (D4/T006 — ampliada pelo probe T005):
- * flip para `true` na task de compare de contrato (T019) quando o backend
- * rotear os endpoints reais de concessão/validação/catálogo do papel.
- */
-const REDEMPTIONS_ENDPOINTS_LIVE = false;
 
 const REDEMPTIONS_PATH = "api/v1/gamification/redemptions";
 const VALIDATE_PATH = "api/v1/gamification/redemptions/validate";
@@ -59,12 +49,6 @@ export function useValidateCodeMutation(): UseMutationResult<
   return useMutation({
     mutationFn: async (body: RedemptionCreateBody): Promise<ValidationResolution> => {
       parseRedemptionCreateBody({ ...body }, `/${VALIDATE_PATH}`); // defesa local (contrato)
-      if (!REDEMPTIONS_ENDPOINTS_LIVE) {
-        // MOCK (temporary): remove when /gamification/redemptions* is live —
-        // o fixture passa pelo MESMO parser da chamada real (nenhuma tela
-        // sabe se está em mock; D6 da SPE-01).
-        return parseRedemptionPreviewView(mockValidateCode(body), `/${VALIDATE_PATH}`);
-      }
       const { data } = await bffJson<unknown>(VALIDATE_PATH, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -76,10 +60,9 @@ export function useValidateCodeMutation(): UseMutationResult<
 }
 
 /**
- * Concessão (US2 — FR-005): `POST /gamification/redemptions` — endpoint REAL
- * é a autoridade (baixa de estoque e invalidação do backend; Princípio I/II).
- * Enquanto a rota real não estiver no runtime (probe T005), resolve pelo
- * mock que replica o contrato — com a MESMA chave do compare (T019).
+ * Concessão (US2 — FR-005): `POST /gamification/redemptions` — o endpoint
+ * REAL é a autoridade (baixa de estoque e invalidação do backend;
+ * Princípio I/II — o painel reflete o `RedemptionView`).
  */
 export function useConfirmRedemptionMutation(): UseMutationResult<
   RedemptionView,
@@ -89,10 +72,6 @@ export function useConfirmRedemptionMutation(): UseMutationResult<
   return useMutation({
     mutationFn: async (body: RedemptionCreateBody): Promise<RedemptionView> => {
       parseRedemptionCreateBody({ ...body }, `/${REDEMPTIONS_PATH}`); // defesa local
-      if (!REDEMPTIONS_ENDPOINTS_LIVE) {
-        // MOCK (temporary): remove when /gamification/redemptions* is live.
-        return parseRedemptionView(mockConcedeCode(body), `/${REDEMPTIONS_PATH}`);
-      }
       const { data } = await bffJson<unknown>(REDEMPTIONS_PATH, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -108,19 +87,13 @@ export type PickupSpotsResponse = { items: { id: number; name: string }[] };
 
 /**
  * Catálogo de pontos de retirada do PAPEL (FR-010 — P6 do contrato): fonte
- * própria do funcionário (as rotas de listing administrativa 403 para o
- * papel — probe real). Mock governado no MESMO gate (D4+); o parser real é
+ * própria do operador (`GET /gamification/pickup-spots`); o parser é
  * `parsePickupSpots` em `contract.ts` (Princípio I).
  */
 export function usePickupSpotCatalogQuery() {
   return useQuery({
     queryKey: ["pickup-spots"],
     queryFn: async (): Promise<PickupSpotsResponse> => {
-      if (!REDEMPTIONS_ENDPOINTS_LIVE) {
-        // MOCK (temporary): remove when /gamification/redemptions* is live —
-        // mesma regra das demais mutações (fixture pelo parser do contrato).
-        return parsePickupSpots(mockPickupSpots(), `/${PICKUP_SPOTS_PATH}`);
-      }
       const { data } = await bffJson<unknown>(PICKUP_SPOTS_PATH);
       return parsePickupSpots(data, `/${PICKUP_SPOTS_PATH}`);
     },

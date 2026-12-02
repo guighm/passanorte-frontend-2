@@ -51,14 +51,14 @@ function violation(endpoint: string, field: string): ContractViolationError {
   return new ContractViolationError(`${endpoint}: payload fora do contrato (campo "${field}")`);
 }
 
-/** Corpo de validação/concessão (RedemptionCreateRequest — 1–128 + spotId ≥ 1). */
+/** Corpo de validação/concessão (RedemptionCreateRequest — 1–64 (real, T019 2026-11-30) + spotId ≥ 1). */
 export function parseRedemptionCreateBody(body: unknown, endpoint: string): RedemptionCreateBody {
   if (typeof body !== "object" || body === null) {
     throw new ContractViolationError(`${endpoint}: payload fora do contrato (corpo: esperado objeto)`);
   }
   const candidate = body as Record<string, unknown>;
   const code = candidate.code;
-  if (typeof code !== "string" || code.length < 1 || code.length > 128) {
+  if (typeof code !== "string" || code.length < 1 || code.length > 64) {
     throw violation(endpoint, "code");
   }
   const spotId = candidate.spotId;
@@ -75,7 +75,7 @@ export function parseRedemptionView(body: unknown, endpoint: string): Redemption
   }
   const candidate = body as Record<string, unknown>;
   const code = candidate.code;
-  if (typeof code !== "string" || code.length < 1 || code.length > 128) {
+  if (typeof code !== "string" || code.length < 1 || code.length > 64) {
     throw violation(endpoint, "code");
   }
   const prize = candidate.prize;
@@ -138,7 +138,7 @@ export function parseRedemptionPreviewView(body: unknown, endpoint: string): Val
   }
   const candidate = body as Record<string, unknown>;
   const code = candidate.code;
-  if (typeof code !== "string" || code.length < 1 || code.length > 128) {
+  if (typeof code !== "string" || code.length < 1 || code.length > 64) {
     throw violation(endpoint, "code");
   }
   const codeStatus = candidate.codeStatus;
