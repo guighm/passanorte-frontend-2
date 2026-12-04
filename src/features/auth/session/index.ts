@@ -1,114 +1,111 @@
-// Sessão local do painel: exclusivamente cookies httpOnly gravados aqui
-// (FR-005, Princípio III) — o JavaScript do navegador nunca lê o token.
-// Gravação só é permitida em Route Handlers e Server Functions (doc
-// cookies.md do Next 16); Server Components só leem.
-
-import { cookies } from "next/headers";
-import { io } from "next/cache";
-import type { Operator, PanelSession, SessionState, SessionResponse } from "@/features/auth/types";
-import { normalizeRole } from "@/features/auth/api";
-import { ContractViolationError } from "@/features/auth/api/errors";
-import {
-  REFRESH_COOKIE,
-  REFRESH_COOKIE_MAX_AGE_SECONDS,
-  SESSION_COOKIE,
-} from "@/features/auth/session/constants";
-import { readSessionCookie } from "@/features/auth/guards";
-
-export { REFRESH_COOKIE, REFRESH_COOKIE_MAX_AGE_SECONDS, SESSION_COOKIE };
-
-function baseCookieOptions(maxAge: number) {
-  return {
-    httpOnly: true,
-    sameSite: "lax" as const,
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge,
-  };
+"use client";
+import type { Operator, PanelSession, TokenResponse } from "@/features/auth/types";
+import { apiUrl } from "@/shared/lib/config";
+import { classifyApiErrorResponse } from "@/shared/lib/api-error";
+import { ApiRequestError, AuthInvalidCredentialsError, AuthorizationDeniedError, ContractViolationError, SessionEndedError } from "@/features/auth/api/errors";
+// Browser memory only. Each tab has an independent session.
+let session: PanelSession | null = null;
+let generation = 0;
+let renewal: Promise<PanelSession> | null = null;
+// Shared per-tab backoff; deliberately not cleared on logout (gateway limit is per IP).
+let retryAt = 0;
+const listeners = new Set<() => void>();
+export const getSession = () => session;
+export const serverSession = () => null;
+export const sessionGeneration = () => generation;
+export function subscribeSession(listener: () => void) {
+  listeners.add(listener); return () => { listeners.delete(listener); };
 }
-
-function encode(payload: PanelSession): string {
-  return encodeURIComponent(JSON.stringify(payload));
+function publish() { listeners.forEach(listener => listener()); }
+export function clearSession() { generation++; session = null; renewal = null; publish(); }
+export function updateOperator(operator: Operator) {
+  if (session) { session = { ...session, operator }; publish(); }
 }
-
-/**
- * Estado da sessão: null (sem cookies), "active" (token vigente) ou
- * "expired" (token expirado mas refresh cookie presente — o fluxo de
- * renovação server-side pode salvá-la, US3; guardas deixam passar).
- */
-export async function getSession(): Promise<SessionState | null> {
-  // A checagem de expiração abaixo compara com Date.now(), que o
-  // prerender com cacheComponents não aceita mesmo após cookies():
-  // io() suspende aqui (exclui o trecho do shell estático) e resolve
-  // imediatamente em requests reais, Server Functions e Route Handlers.
-  await io();
-  const store = await cookies();
-  const raw = store.get(SESSION_COOKIE)?.value;
-  if (!raw) return null;
-  // Parser único do cookie vive em guards (pure) — também usado pelo proxy
-  // para não haver duas gramáticas de sessão no painel.
-  const state = readSessionCookie(raw, store.get(REFRESH_COOKIE)?.value);
-  if (!state) return null;
-  return { status: state.status, session: state.session };
+export function parseTokens(value: unknown): TokenResponse {
+  const t = value as TokenResponse | null;
+  if (!t || typeof t.access_token !== 'string' || !t.access_token || typeof t.refresh_token !== 'string' || !t.refresh_token ||
+      t.token_type !== 'bearer' || !Number.isFinite(t.expires_in) || t.expires_in <= 0)
+    throw new ContractViolationError("Resposta de sessão inválida. Entre novamente.");
+  return t;
 }
-
-/**
- * Grava o par de cookies httpOnly a partir da resposta (200) de
- * login/refresh (T039/T043: SessionResponse confirmado, com rotação do
- * refreshToken — o novo token de renovação SUBSTITUI o anterior aqui).
- * Papel fora do enum confirmado ⇒ falha de sessão (edge case da spec).
- *
- * No login a identidade (`username`) vem do próprio formulário submetido —
- * o backend autenticou AQUELE username; no refresh ela vem da sessão
- * vigente e é revalidada por `/api/v1/auth/me` (T029).
- */
-export async function setSession(
-  response: SessionResponse,
-  identity: { username: string; role?: string },
-): Promise<PanelSession> {
-  const role = normalizeRole(identity.role ?? response.role);
-  if (role === null) {
-    // T051 (edge case 1 da spec): papel fora do enum confirmado é DIVERGÊNCIA
-    // de contrato registrada como defeito (Princípio I) — nunca acesso por
-    // omissão nem mensagem genérica de comunicação.
-    throw new ContractViolationError(
-      "Role fora do enum confirmado (\"admin\"|\"employee\") — POST /auth/login ou /auth/refresh: payload divergente",
-    );
+export function parseOperator(value: unknown): Operator {
+  const me = value as Operator | null;
+  if (!me || !['admin', 'supplier'].includes(me.role)) throw new AuthorizationDeniedError();
+  if (['id', 'name', 'surname', 'email', 'country_of_origin'].some(key => typeof (me as unknown as Record<string, unknown>)[key] !== 'string') ||
+      !(me.partner_id === null || typeof me.partner_id === 'string') || (me.role === 'supplier' && !me.partner_id))
+    throw new ContractViolationError("Perfil recebido fora do contrato do painel.");
+  return me;
+}
+export async function sessionRequest(path: string, init: RequestInit): Promise<Response> {
+  if (Date.now() < retryAt) throw new ApiRequestError(429, 'rate_limited', 'Limite de solicitações atingido. Aguarde antes de tentar novamente.');
+  try {
+    const response = await fetch(apiUrl(path), { ...init, credentials: 'omit', cache: 'no-store', redirect: 'error',
+      signal: init.signal ?? AbortSignal.timeout(12000) });
+    if (response.status === 429) {
+      const header = response.headers.get('Retry-After');
+      const seconds = header && /^\d+$/.test(header) ? Number(header) : NaN;
+      const date = header ? Date.parse(header) : NaN;
+      retryAt = Number.isFinite(seconds) ? Date.now() + seconds * 1000 : Number.isFinite(date) ? Math.max(Date.now() + 1000, date) : Date.now() + 30000;
+    }
+    return response;
+  } catch (error) {
+    if (init.signal?.aborted) throw error;
+    throw new Error("Não foi possível comunicar com a API. Verifique conexão, certificado HTTPS e configuração de CORS. O resultado da operação pode ser desconhecido.");
   }
-  const expiresAt = Date.now() + response.expiresIn * 1000;
-  const operator: Operator = { username: identity.username, role };
-  const panel: PanelSession = {
-    operator,
-    accessToken: response.accessToken,
-    refreshToken: response.refreshToken,
-    expiresAt,
-  };
-  const store = await cookies();
-  store.set(SESSION_COOKIE, encode(panel), baseCookieOptions(response.expiresIn));
-  store.set(REFRESH_COOKIE, response.refreshToken, baseCookieOptions(REFRESH_COOKIE_MAX_AGE_SECONDS));
-  return panel;
 }
-
-/** Encerra a sessão local (logout ou renovação falha — FR-007). */
-export async function clearSession(): Promise<void> {
-  const store = await cookies();
-  store.delete(SESSION_COOKIE);
-  store.delete(REFRESH_COOKIE);
+async function revoke(refresh_token: string) {
+  const response = await sessionRequest('/session', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token }) });
+  if (!response.ok) await classifyApiErrorResponse(response, '/session');
 }
-
-/**
- * T043 (2026-11-06): cookies de sessão para respostas construídas
- * manualmente (Route Handlers que montam `new NextResponse(...)`, como o
- * túnel BFF) — `cookies().set()` não é mesclado nesse caso; o caller
- * aplica cada um via `response.cookies.set(...)` para PERSISTIR o token
- * de renovação rotacionado (uso único no backend — janela de reuso ~2s).
- */
-export function outgoingSessionCookies(panel: PanelSession): {
-  name: string; value: string; options: ReturnType<typeof baseCookieOptions>;
-}[] {
-  const maxAge = Math.max(1, Math.round((panel.expiresAt - Date.now()) / 1000));
-  return [
-    { name: SESSION_COOKIE, value: encode(panel), options: baseCookieOptions(maxAge) },
-    { name: REFRESH_COOKIE, value: panel.refreshToken, options: baseCookieOptions(REFRESH_COOKIE_MAX_AGE_SECONDS) },
-  ];
+export async function login(email: string, password: string): Promise<Operator> {
+  clearSession();
+  const attempt = generation;
+  const response = await sessionRequest('/session', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password, panel: true }) });
+  if (response.status === 401) throw new AuthInvalidCredentialsError();
+  if (!response.ok) await classifyApiErrorResponse(response, '/session');
+  const tokens = parseTokens(await response.json());
+  try {
+    const result = await sessionRequest('/me', { headers: { Authorization: 'Bearer ' + tokens.access_token } });
+    if (!result.ok) await classifyApiErrorResponse(result, '/me');
+    const operator = parseOperator(await result.json());
+    if (generation !== attempt) throw new SessionEndedError();
+    session = { tokens, operator, expiresAt: Date.now() + tokens.expires_in * 1000 };
+    publish(); return operator;
+  } catch (error) {
+    void revoke(tokens.refresh_token).catch(() => {});
+    throw error;
+  }
+}
+export async function logout(): Promise<boolean> {
+  const current = session;
+  const pending = renewal;
+  clearSession();
+  if (!current) return true;
+  // In-flight refresh revokes its rotated token when it detects this cleared generation.
+  if (pending) { await pending.catch(() => {}); return false; }
+  try { await revoke(current.tokens.refresh_token); return true; } catch { return false; }
+}
+export function refreshSession(): Promise<PanelSession> {
+  if (renewal) return renewal;
+  const current = session;
+  const attempt = generation;
+  if (!current) return Promise.reject(new SessionEndedError());
+  const operation = (async () => {
+    try {
+      const response = await sessionRequest('/session/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: current.tokens.refresh_token }) });
+      if (!response.ok) await classifyApiErrorResponse(response, '/session/refresh');
+      const tokens = parseTokens(await response.json());
+      if (generation !== attempt) { void revoke(tokens.refresh_token).catch(() => {}); throw new SessionEndedError(); }
+      session = { ...current, tokens, expiresAt: Date.now() + tokens.expires_in * 1000 };
+      publish(); return session;
+    } catch {
+      if (generation === attempt) clearSession();
+      throw new SessionEndedError();
+    }
+  })();
+  renewal = operation;
+  void operation.finally(() => { if (renewal === operation) renewal = null; }).catch(() => {});
+  return operation;
 }

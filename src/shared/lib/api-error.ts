@@ -15,13 +15,15 @@ import {
   SessionEndedError,
 } from "@/features/auth/api/errors";
 
-/** Valida o corpo e devolve o erro classificado — ou null quando o corpo
- * não é nem ApiError nem HTTPValidationError (caller lança o fallback). */
 export function parseApiErrorBody(
   body: unknown,
   status: number,
 ): ApiRequestError | null {
   if (typeof body !== "object" || body === null) return null;
+  const envelope = body as { error?: { code?: unknown; message?: unknown; details?: { fields?: unknown[] } } };
+  if (typeof envelope.error?.code === 'string' && typeof envelope.error.message === 'string') {
+    return new ApiRequestError(status, envelope.error.code, envelope.error.message, Array.isArray(envelope.error.details?.fields) ? envelope.error.details.fields : []);
+  }
   const unified = body as {
     errorCode?: unknown;
     message?: unknown;
@@ -47,8 +49,6 @@ export function parseApiErrorBody(
   return null;
 }
 
-/** Lê o corpo de uma resposta não-ok e lança o erro classificado (nunca
- * retorna). 401/403 devem ser classificados pelo caller antes de chamar. */
 export async function classifyApiErrorResponse(
   response: Response,
   displayPath: string,
@@ -61,17 +61,23 @@ export async function classifyApiErrorResponse(
   }
   const classified = parseApiErrorBody(body, response.status);
   if (classified) {
+    classified.requestId = response.headers.get('X-Request-Id') ?? undefined;
+    classified.retryAfter = response.headers.get('Retry-After') ?? undefined;
     throw classified;
   }
-  throw new ApiUnavailableError(`HTTP ${response.status} em ${displayPath}`);
+  void displayPath;
+  const messages: Record<number,string> = {
+    401: 'E-mail ou senha inv\u00e1lidos.', 403: 'Acesso n\u00e3o autorizado para esta conta.',
+    429: 'Limite de solicita\u00e7\u00f5es atingido. Aguarde antes de tentar novamente.'
+  };
+  const error = new ApiRequestError(response.status, 'http_error', messages[response.status] ?? ('Falha de comunica\u00e7\u00e3o (HTTP ' + response.status + '). Tente novamente mais tarde.'));
+  error.requestId = response.headers.get('X-Request-Id') ?? undefined;
+  error.retryAfter = response.headers.get('Retry-After') ?? undefined;
+  throw error;
 }
 
 // -------------------------------------------------------------- falhas --
 
-/** Kinds compartilhados de desfecho de ação (remediação I1 do
- * /speckit-analyze da SPE-03): o mapeamento de classes de erro → falha é
- * transversal (Princípio IV) — os `messages.ts` de cada feature só
- * adicionam suas mensagens pt-BR específicas via `describeActionFailure`. */
 export type ActionFailureKind =
   | "api"
   | "denied"
@@ -88,9 +94,6 @@ export interface ActionFailure {
   message: string;
 }
 
-/** Converte erro de mutação (classe classificada pelo túnel/bff/http) em
- * ActionFailure — SESSION (sessão encerrada) é reconhecida para o fluxo
- * /login (FR-007), nunca como "erro da ação". */
 export function failureFromError(error: unknown): ActionFailure {
   if (error instanceof ApiRequestError) {
     return {

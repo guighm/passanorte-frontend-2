@@ -1,34 +1,12 @@
-import { defineConfig, devices } from "@playwright/test";
-
+import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
-  testDir: "./e2e",
+  testDir: './e2e',
   fullyParallel: true,
+  workers: 2,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
-  reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
-  use: {
-    baseURL: "http://localhost:3000",
-    trace: "on-first-retry",
-  },
-  projects: [
-    {
-      // Usa o Chromium instalado no sistema (/usr/bin/chromium) em vez do
-      // browser baixado pelo Playwright.
-      name: "chromium",
-      use: {
-        ...devices["Desktop Chrome"],
-        launchOptions: { executablePath: "/usr/bin/chromium" },
-      },
-    },
-    {
-      // Firefox oficial do Playwright (~/.cache/ms-playwright/firefox-...).
-      name: "firefox",
-      use: { ...devices["Desktop Firefox"] },
-    },
-  ],
-  webServer: {
-    command: "pnpm dev",
-    url: "http://localhost:3000",
-    reuseExistingServer: true,
-  },
+  retries: process.env.CI ? 1 : 0,
+  reporter: 'list',
+  use: { baseURL: 'http://localhost:3000', trace: 'retain-on-failure' },
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], ...(process.platform === 'win32' ? {channel: 'chrome'} : {}) } }],
+  webServer: { command: process.platform === 'win32' ? 'npm.cmd run dev' : 'npm run dev', url: 'http://localhost:3000', reuseExistingServer: !process.env.CI },
 });
