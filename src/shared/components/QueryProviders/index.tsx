@@ -20,6 +20,8 @@ export default function QueryProviders({ children }: { children: ReactNode }) {
             // D10/Princípio V: estado de erro imediato; nova tentativa
             // é sempre uma AÇÃO do operador (botão), não automática.
             retry: false,
+            refetchOnWindowFocus: false,
+            refetchOnReconnect: false,
           },
         },
       }),

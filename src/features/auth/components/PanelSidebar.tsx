@@ -1,31 +1,24 @@
-// Navegação lateral do painel (US2 T018): itens já filtrados por papel
-// (RBAC de superfície, FR-012) — o filtro acontece no shell, antes daqui.
-
-import Link from "next/link";
-
-import ThemeToggle from "@/shared/components/ThemeToggle";
-
-interface PanelSidebarProps {
-  items: { href: string; label: string; spec: string }[];
-}
-
-export default function PanelSidebar({ items }: PanelSidebarProps) {
-  return (
-    <nav aria-label="Navegação do painel" className="flex w-56 flex-col gap-1 border-r border-border bg-surface px-3 py-6">
-      <span className="text-title-5 px-2 pb-4 font-mono text-primary">PassaNorte</span>
-      {items.map((item) => (
-        <Link
-          key={item.href}
-          href={item.href}
-          className="text-body flex items-center justify-between rounded-md px-3 py-2 text-foreground transition-colors duration-[var(--duration-fast)] hover:bg-surface-muted"
-        >
-          {item.label}
-          <span className="text-code text-foreground-muted">{item.spec}</span>
-        </Link>
-      ))}
-      <div className="mt-auto pt-3">
-        <ThemeToggle />
-      </div>
-    </nav>
-  );
+"use client";
+import Image from 'next/image';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { LayoutDashboard, MapPin, CalendarDays, Route, Handshake, Users, Ticket, ScanLine, Bell, UserRound } from 'lucide-react';
+const icons = [LayoutDashboard, MapPin, CalendarDays, Route, Handshake, Users, Ticket, ScanLine, Bell, ScanLine, UserRound];
+import { NAV_ITEMS } from '@/features/auth/guards';
+export default function PanelSidebar({ items, onNavigate, compact = false }: {
+  items: readonly {href: string; label: string}[]; onNavigate?: () => void; compact?: boolean;
+}) {
+  const path = usePathname();
+  return <div className={compact ? 'sidebar-inner compact' : 'sidebar-inner'}>
+    <Link href="/" className="brand" onClick={onNavigate}><Image src="/logo.svg" alt="" width={48} height={48} /><span>PassaNorte</span></Link>
+    <p className="eyebrow nav-caption">SEU ESPAÇO DE TRABALHO</p>
+    <nav aria-label="Navegação do painel">{items.map(item => {
+      const Icon = icons[NAV_ITEMS.findIndex(nav => nav.href === item.href)] ?? UserRound;
+      const active = path === item.href || path.startsWith(item.href + '/');
+      return <Link key={item.href} href={item.href} onClick={onNavigate} aria-current={active ? 'page' : undefined} title={compact ? item.label : undefined}>
+        <Icon size={20} aria-hidden /><span>{item.label}</span>
+      </Link>;
+    })}</nav>
+    <div className="sidebar-footer"><span>Conectando destinos.<br />Valorizando pessoas.</span></div>
+  </div>;
 }

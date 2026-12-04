@@ -1,65 +1,56 @@
-"use client"
-
-// LoginForm (US1, FR-001/FR-003/FR-019): <form> + useActionState (padrão do
-// guia authentication.md — research D4). Estados de UI distintos e
-// acessíveis: pending, erro (role="alert"), labels ligados aos campos. O
-// painel valida apenas campos vazios; credenciais competem à API
-// (Princípio II). T042: carrega o destino lembrado (`next`) como campo
-// oculto — o Server Action devolve ao destino clampado ao papel (FR-011).
-
-import { useActionState } from "react";
-import Button from "@/shared/components/Button";
-import { loginAction, type LoginState } from "@/features/auth/actions/login";
-
-const initialState: LoginState = {};
-
-export default function LoginForm({ next }: { next?: string }) {
-  const [state, formAction, pending] = useActionState(loginAction, initialState);
-
-  return (
-    <form action={formAction} className="flex w-full max-w-sm flex-col gap-4">
-      {/* FR-011 (T042): destino lembrado pelo guarda; clampado no action. */}
-      <input type="hidden" name="next" value={next ?? ""} readOnly />
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="username" className="text-title-4 text-foreground">
-          Usuário
-        </label>
-        <input
-          id="username"
-          name="username"
-          autoComplete="username"
-          required
-          disabled={pending}
-          className="text-body h-10 rounded-md border border-border bg-surface px-3 text-foreground disabled:opacity-60"
-        />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="password" className="text-title-4 text-foreground">
-          Senha
-        </label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-          disabled={pending}
-          className="text-body h-10 rounded-md border border-border bg-surface px-3 text-foreground disabled:opacity-60"
-        />
-      </div>
-
-      <Button type="submit" disabled={pending} className="mt-2 w-full">
-        {pending ? "Entrando…" : "Entrar"}
-      </Button>
-
-      {state.error ? (
-        <p
-          role="alert"
-          className="text-body rounded-md bg-danger-soft px-3 py-2 text-danger-soft-foreground"
-        >
-          {state.error}
-        </p>
-      ) : null}
-    </form>
-  );
+"use client";
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { login } from '@/features/auth/session';
+import { safeDestination } from '@/features/auth/guards';
+import { useSession } from './SessionProvider';
+import Button from '@/shared/components/Button';
+import { INVALID_EMAIL_MESSAGE, isValidLoginEmail, loginErrorMessage } from '@/features/auth/api/login-feedback';
+export default function LoginForm() {
+  const router = useRouter(); const params = useSearchParams(); const session = useSession();
+  const [error, setError] = useState(''); const [pending, setPending] = useState(false);
+  const [emailError, setEmailError] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+  const emailInput = useRef<HTMLInputElement>(null);
+  const passwordInput = useRef<HTMLInputElement>(null);
+  const busy = useRef(false); const alert = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (session) router.replace(safeDestination(params.get('next'), session.operator.role)); }, [session, router, params]);
+  useEffect(() => { if (error) alert.current?.focus(); }, [error]);
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (busy.current) return;
+    const data = new FormData(event.currentTarget);
+    const email = String(data.get('email') ?? '').trim();
+    const password = String(data.get('password') ?? '');
+    const invalidEmail = !isValidLoginEmail(email);
+    setError('');
+    setEmailError(invalidEmail ? INVALID_EMAIL_MESSAGE : '');
+    setPasswordError(!password ? 'Insira sua senha' : '');
+    if (invalidEmail || !password) {
+      (invalidEmail ? emailInput : passwordInput).current?.focus();
+      return;
+    }
+    busy.current = true;
+    setPending(true); setError('');
+    try {
+      const operator = await login(email, password);
+      router.replace(safeDestination(params.get('next'), operator.role));
+    } catch (e) { setError(loginErrorMessage(e)); }
+    finally { busy.current = false; setPending(false); }
+  }
+  return <form noValidate onSubmit={submit} className="form-stack" aria-busy={pending}>
+    {params.get('reason') === 'session-expired' && <p role="status">Sua sessão foi encerrada. Entre novamente.</p>}
+    {params.get('reason') === 'logout-unconfirmed' && <p role="status">Você saiu deste painel. Não foi possível confirmar a revogação no servidor.</p>}
+    <div><label htmlFor="email">E-mail</label><input ref={emailInput} id="email" name="email" type="email" autoComplete="username" required disabled={pending} placeholder="seu@email.com"
+      aria-invalid={!!emailError} aria-describedby={emailError ? 'email-error' : undefined}
+      onBlur={e => { if (e.target.value) setEmailError(isValidLoginEmail(e.target.value) ? '' : INVALID_EMAIL_MESSAGE); }}
+      onChange={() => { setEmailError(''); setError(''); }} />
+      {emailError && <p id="email-error" className="field-error" role="alert">{emailError}</p>}</div>
+    <div><label htmlFor="password">Senha</label><input ref={passwordInput} id="password" name="password" type="password" autoComplete="current-password" required disabled={pending}
+      aria-invalid={!!passwordError} aria-describedby={passwordError ? 'password-error' : undefined}
+      onChange={() => { setPasswordError(''); setError(''); }} />
+      {passwordError && <p id="password-error" className="field-error" role="alert">{passwordError}</p>}</div>
+    {error && <p ref={alert} tabIndex={-1} className="feedback-error" role="alert">{error}</p>}
+    <Button type="submit" disabled={pending} className="w-full">{pending ? 'Entrando…' : 'Entrar no painel'}</Button>
+    <p className="text-caption text-foreground-muted">Por segurança, atualizar ou fechar esta página encerra o acesso nesta aba.</p>
+  </form>;
 }
