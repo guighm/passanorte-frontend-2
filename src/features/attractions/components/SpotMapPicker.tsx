@@ -12,7 +12,7 @@
 // leaflet; até o chunk chegar, o skeleton é anunciável (Princípio V).
 // Entrada manual de coordenadas vive no SpotFormDialog (bidirecional via
 // props/onChange); centro inicial conforme clarificação (edição = posição
-// atual; cadastro = primeiro ponto da listagem; sem dados = global).
+// atual; cadastro = centro informado; sem dados = Manaus).
 
 import dynamic from "next/dynamic";
 

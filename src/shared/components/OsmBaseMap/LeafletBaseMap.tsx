@@ -9,7 +9,7 @@
 // `next/dynamic({ ssr: false })` a partir de `index.tsx` — import
 // estático na cadeia client quebra a renderização server-side do segment.
 
-import type { ReactNode } from "react";
+import { useLayoutEffect, useState, type ReactNode } from "react";
 import { MapContainer, TileLayer } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 
@@ -31,9 +31,15 @@ export default function LeafletBaseMap({
   className,
   children,
 }: LeafletBaseMapProps) {
+  const [generation, setGeneration] = useState(0);
+  useLayoutEffect(() => () => {
+    // Activity retains React state after Leaflet removes its panes on hide.
+    setGeneration(value => value + 1);
+  }, []);
   return (
     <div className={`overflow-hidden rounded-md border border-border ${className ?? "h-72 w-full"}`}>
       <MapContainer
+        key={generation}
         className="h-full w-full"
         center={[center.lat, center.lng]}
         zoom={zoom}
