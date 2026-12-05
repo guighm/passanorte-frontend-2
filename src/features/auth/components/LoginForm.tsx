@@ -3,10 +3,11 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { login } from '@/features/auth/session';
 import { safeDestination } from '@/features/auth/guards';
-import { useSession } from './SessionProvider';
+import { useSession, useSessionStatus, usePersistenceWarning } from './SessionProvider';
 import Button from '@/shared/components/Button';
 import { INVALID_EMAIL_MESSAGE, isValidLoginEmail, loginErrorMessage } from '@/features/auth/api/login-feedback';
 export default function LoginForm() {
+  const status = useSessionStatus(); const warning = usePersistenceWarning();
   const router = useRouter(); const params = useSearchParams(); const session = useSession();
   const [error, setError] = useState(''); const [pending, setPending] = useState(false);
   const [emailError, setEmailError] = useState('');
@@ -37,6 +38,7 @@ export default function LoginForm() {
     } catch (e) { setError(loginErrorMessage(e)); }
     finally { busy.current = false; setPending(false); }
   }
+  if (status === 'restoring') return <p role="status">Restaurando sua sessão…</p>;
   return <form noValidate onSubmit={submit} className="form-stack" aria-busy={pending}>
     {params.get('reason') === 'session-expired' && <p role="status">Sua sessão foi encerrada. Entre novamente.</p>}
     {params.get('reason') === 'logout-unconfirmed' && <p role="status">Você saiu deste painel. Não foi possível confirmar a revogação no servidor.</p>}
@@ -51,6 +53,6 @@ export default function LoginForm() {
       {passwordError && <p id="password-error" className="field-error" role="alert">{passwordError}</p>}</div>
     {error && <p ref={alert} tabIndex={-1} className="feedback-error" role="alert">{error}</p>}
     <Button type="submit" disabled={pending} className="w-full">{pending ? 'Entrando…' : 'Entrar no painel'}</Button>
-    <p className="text-caption text-foreground-muted">Por segurança, atualizar ou fechar esta página encerra o acesso nesta aba.</p>
+    <p className="text-caption text-foreground-muted">{warning || 'Sua sessão será restaurada neste navegador enquanto o acesso permanecer válido. Use Sair para encerrar em todas as abas.'}</p>
   </form>;
 }
