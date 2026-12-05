@@ -1,6 +1,6 @@
 # PassaNorte — painel administrativo
 
-Entregas P0–P3 da refatoração: autenticação com restauração de sessão, perfil, permissões admin/fornecedor, gestão de parceiros, usuários e catálogo do destino, com interface Amazônia responsiva.
+Entregas P0–P5 da refatoração: autenticação com restauração de sessão, perfil, permissões admin/fornecedor, gestão de parceiros, usuários, catálogo e cupons, validação de resgates e indicadores administrativos, com interface Amazônia responsiva.
 
 ## Executar
 
@@ -28,9 +28,13 @@ Nenhuma credencial é incluída no repositório. Use uma conta de painel provisi
 - Pontos turísticos: cadastro, edição, localização no mapa, horários semanais, status e remoção.
 - Eventos: cadastro e histórico administrativo, datas no fuso configurado, edição e remoção.
 - Rotas: composição ordenada, categorias, recompensa informativa, ativação/desativação e remoção.
+- Cupons: cadastro, edição, consulta de inativos, estoque restante, desativação e reativação.
+- Validação de resgates: entrada manual ou QR, confirmação explícita e resposta do servidor, para administrador e fornecedor.
 - Nenhum endpoint exclusivo do turista é utilizado.
 
-Gestão de cupons, validação efetiva de cupom, indicadores e operação push permanecem nas próximas entregas. Suas páginas mostram indisponibilidade explícita. O código legado permanece isolado para migração incremental, e o antigo túnel retorna HTTP 410.
+O dashboard oferece indicadores com filtro comum de período, ranking, distribuições e mapa OpenStreetMap. A operação push permanece na próxima entrega, com indisponibilidade explícita em sua página. O código legado permanece isolado para migração incremental, e o antigo túnel retorna HTTP 410.
+
+Leitura QR exige contexto seguro (HTTPS ou localhost), câmera e permissão do navegador. A entrada manual permanece disponível se a câmera falhar. Ler o QR apenas preenche o código; a transação exige confirmação. Após resposta perdida, a tela informa resultado desconhecido e não repete automaticamente a validação.
 
 O access token fica somente em memória, disponível pelo contexto React e enviado como Bearer à API. Somente o refresh token é persistido em `localStorage`, associado à URL da API, para restaurar a sessão após recarregar ou reabrir o navegador. A restauração consulta `/session/refresh` e `/me`; a validade é determinada pelo backend. Não há cookie HttpOnly: o refresh é acessível ao JavaScript, conforme a decisão de manter a integração direta com a API atual.
 
@@ -53,6 +57,8 @@ Na atualização de sessão persistente de 04/12/2026, a validação utiliza tes
 Evidências, pendências de CORS/TLS, decisões e matriz de rastreabilidade: [entrega P0/P1](docs/FRONTEND_P0_P1_DELIVERY.md).
 Escopo, contratos e validação de parceiros e usuários: [entrega P2](docs/FRONTEND_P2_DELIVERY.md).
 Catálogo e revalidação da P2 em 05/12/2026: [entrega P3](docs/FRONTEND_P3_DELIVERY.md).
+Gestão de cupons e operação de validação: [entrega P4](docs/FRONTEND_P4_DELIVERY.md).
+Indicadores, períodos e evidências: [entrega P5](docs/FRONTEND_P5_DELIVERY.md).
 
 ## Configuração pública
 

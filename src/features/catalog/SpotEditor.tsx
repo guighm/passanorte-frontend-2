@@ -16,9 +16,9 @@ function Load({id}:{id?:string}){
   const spot=useSpot(id),categories=useCategories();
   if((id&&spot.isPending)||categories.isPending)return <QueryState loading/>;
   if((id&&spot.isError&&!spot.data)||(categories.isError&&!categories.data))return <QueryState error={spot.error??categories.error} onRetry={()=>{if(id)void spot.refetch();void categories.refetch();}} back="/admin/pontos"/>;
-  return <SpotForm key={id??'new'} original={spot.data} categories={categories.data??[]} reload={async()=>{await spot.refetch();}} refreshOptions={()=>void categories.refetch()}/>;
+  return <SpotForm key={id??'new'} original={spot.data} categories={categories.data??[]} reload={async()=>{await spot.refetch();}}/>;
 }
-function SpotForm({original,categories,reload,refreshOptions}:{original?:Spot;categories:Category[];reload:()=>Promise<void>;refreshOptions:()=>void}){
+function SpotForm({original,categories,reload}:{original?:Spot;categories:Category[];reload:()=>Promise<void>}){
   const router=useRouter(),refresh=useRefreshCatalog(),form=useRef<HTMLFormElement>(null),state=useFormSave('catalog',form);
   const [value,setValue]=useState(original?spotInput(original):emptySpot),[schedule,setSchedule]=useState<ScheduleWindow[]>(original?.schedule??[]),[knownId,setKnownId]=useState(original?.id),[partial,setPartial]=useState(false);
   const baseline=useRef(original?spotPayload(spotInput(original)):undefined),savedSchedule=useRef(JSON.stringify(normalizeSchedule(original?.schedule??[])));
@@ -46,7 +46,6 @@ function SpotForm({original,categories,reload,refreshOptions}:{original?:Spot;ca
       <TextArea name="description" label="Descrição" required maxLength={2000} value={value.description} disabled={coreLocked} onChange={e=>set('description',e.target.value)} error={state.errors.description}/>
       <Field name="address" label="Endereço" required maxLength={500} value={value.address} disabled={coreLocked} onChange={e=>set('address',e.target.value)} error={state.errors.address}/>
       <Categories options={categories} value={value.category_ids} disabled={coreLocked} onChange={ids=>setValue(v=>({...v,category_ids:ids}))} error={state.errors.category_ids}/>
-      <button type="button" className="management-action" disabled={coreLocked} onClick={refreshOptions}>Atualizar categorias</button>
       <div className="management-field-grid"><Field name="latitude" label="Latitude" type="number" step="any" required value={value.latitude} disabled={coreLocked} onChange={e=>set('latitude',e.target.value)} error={state.errors.latitude}/><Field name="longitude" label="Longitude" type="number" step="any" required value={value.longitude} disabled={coreLocked} onChange={e=>set('longitude',e.target.value)} error={state.errors.longitude}/></div>
       <div className="catalog-map"><SpotMapPicker latitude={coordinate(value.latitude,90)} longitude={coordinate(value.longitude,180)} fallbackCenter={null} onChange={(latitude,longitude)=>{if(!coreLocked)setValue(v=>({...v,latitude:String(latitude),longitude:String(longitude)}));}}/></div>
       <p className="text-caption text-foreground-muted">Escolha no mapa ou informe as coordenadas. A posição não utiliza a localização do operador.</p>

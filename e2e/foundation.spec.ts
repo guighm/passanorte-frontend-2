@@ -54,7 +54,7 @@ test('supplier sees only validation and profile and cannot enter admin',async({p
   const calls=await mockApi(page,'supplier');await signIn(page);
   await expect(page).toHaveURL(/\/fornecedor\/validar-cupom$/);
   await expect(page.getByRole('link',{name:'Parceiros',exact:true})).toHaveCount(0);
-  await expect(page.getByRole('heading',{name:'Em preparação'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Validar cupom',exact:true})).toBeVisible();
   // Client navigation must enforce the same role guard as restored sessions.
   await page.evaluate(()=>{history.pushState(null,'','/admin/dashboard');window.dispatchEvent(new PopStateEvent('popstate'));});
   await expect(page).toHaveURL(/\/acesso-negado$/);

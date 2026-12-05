@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { managementFailure } from './feedback';
 import type { FieldErrors } from './model';
 
-export function useFormSave(domain:'partner'|'user'|'catalog', form:RefObject<HTMLFormElement|null>) {
+export function useFormSave(domain:'partner'|'user'|'catalog'|'coupon', form:RefObject<HTMLFormElement|null>) {
   const [pending,setPending]=useState(false),[message,setMessage]=useState(''),[success,setSuccess]=useState('');
   const [errors,setErrors]=useState<FieldErrors>({}),[uncertain,setUncertain]=useState(false);
   const [checked,setChecked]=useState(false);const busy=useRef(false);

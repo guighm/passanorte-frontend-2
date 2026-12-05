@@ -1,4 +1,39 @@
 import {test,expect,type Page} from '@playwright/test';
+test('new spot starts in Manaus and wraps longitude after panning across world copies',async({page})=>{
+  await fixture(page);await login(page,'/admin/pontos/novo');
+  await expect(page.getByRole('button',{name:'Atualizar categorias'})).toHaveCount(0);
+  await expect(page.getByRole('checkbox',{name:'Natureza'})).toBeVisible();
+  await expect(field(page,'Latitude')).toHaveValue('');await expect(field(page,'Longitude')).toHaveValue('');
+  const map=page.locator('.leaflet-container:visible');await expect(map).toBeVisible();
+  await map.click({position:{x:300,y:144}});
+  expect(Math.abs(Number(await field(page,'Latitude').inputValue())+3.119)).toBeLessThan(.1);
+  expect(Math.abs(Number(await field(page,'Longitude').inputValue())+60.0217)).toBeLessThan(.1);
+  await map.getByRole('button',{name:'Zoom out'}).click({clickCount:14,delay:300});
+  await map.scrollIntoViewIfNeeded();const box=(await map.boundingBox())!;
+  for(let i=0;i<3;i++){
+    await page.mouse.move(box.x+box.width-30,box.y+110);await page.mouse.down();await page.mouse.move(box.x+30,box.y+110,{steps:20});await page.mouse.up();
+  }
+  await map.click({position:{x:300,y:144}});
+  const lng=Number(await field(page,'Longitude').inputValue());expect(lng).toBeGreaterThanOrEqual(-180);expect(lng).toBeLessThanOrEqual(180);
+  await expect(map.locator('.leaflet-marker-icon')).toBeVisible();
+  await map.getByRole('button',{name:'Zoom out'}).click({clickCount:15,delay:300});
+  const marker=(await map.locator('.leaflet-marker-icon').boundingBox())!;
+  await page.mouse.move(marker.x+marker.width/2,marker.y+10);await page.mouse.down();await page.mouse.move(box.x+box.width-30,marker.y+10,{steps:30});await page.mouse.up();
+  const dragged=Number(await field(page,'Longitude').inputValue());expect(dragged).toBeGreaterThanOrEqual(-180);expect(dragged).toBeLessThanOrEqual(180);
+});
+test('spot map survives route restoration and remains interactive',async({page})=>{
+  const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
+  await fixture(page);await login(page,'/admin/pontos/spot-a');
+  await expect(page.locator('.leaflet-container:visible .leaflet-marker-icon')).toBeVisible();
+  await page.getByRole('link',{name:'Eventos',exact:true}).click();
+  await expect(page).toHaveURL(/admin\/eventos$/);
+  await page.goBack();
+  const map=page.locator('.leaflet-container:visible');
+  await expect(map.locator('.leaflet-marker-icon')).toBeVisible();
+  await map.getByRole('button',{name:'Zoom in'}).click();
+  await expect(field(page,'Latitude')).toHaveValue('-3');
+  expect(errors).toEqual([]);
+});
 test.use({timezoneId:'America/Los_Angeles'});
 const category={id:'cat-a',name:'Natureza'};
 const baseSpot={id:'spot-a',name:'Bosque',description:'Área natural',latitude:-3,longitude:-60,address:'Rua do Bosque',image_url:null,duration_minutes:null,maps_url:null,tolerance_radius_m:50,status:'open',categories:[category],schedule:[] as {day_of_week:number;opens_at:string;closes_at:string;all_day?:boolean}[],events:[],timezone:'America/Manaus'};

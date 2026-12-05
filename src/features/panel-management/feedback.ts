@@ -1,7 +1,7 @@
 import { ApiRequestError, AuthorizationDeniedError, SessionEndedError } from '@/features/auth/api/errors';
 import type { FieldErrors } from './model';
 
-export function managementFailure(error: unknown, domain: 'partner' | 'user' | 'catalog', writing = false): {message: string; fields: FieldErrors; uncertain: boolean} {
+export function managementFailure(error: unknown, domain: 'partner' | 'user' | 'catalog' | 'coupon', writing = false): {message: string; fields: FieldErrors; uncertain: boolean} {
   const fields: FieldErrors = {};
   if (error instanceof SessionEndedError) return {message:'Sua sessão foi encerrada. Entre novamente.',fields,uncertain:false};
   if (error instanceof AuthorizationDeniedError || (error instanceof ApiRequestError && error.status === 403))
@@ -9,13 +9,14 @@ export function managementFailure(error: unknown, domain: 'partner' | 'user' | '
   if (error instanceof ApiRequestError) {
     for (const value of error.details) {
       const detail = value as {loc?: unknown[]};
-      const field = detail.loc?.find(key => ['name','surname','cnpj','contact','email','password','partner_id','description','address','latitude','longitude','category_ids','image_url','duration_minutes','tolerance_radius_m','schedule','status','title','tourist_spot_id','starts_at','ends_at','ticket_price','points','reward_amount'].includes(String(key)));
+      const field = detail.loc?.find(key => ['name','surname','cnpj','contact','email','password','partner_id','description','address','latitude','longitude','category_ids','image_url','duration_minutes','tolerance_radius_m','schedule','status','title','tourist_spot_id','starts_at','ends_at','ticket_price','points','reward_amount','benefit','conditions','cost','availability'].includes(String(key)));
       if (field) fields[String(field)] = 'Verifique o valor informado neste campo.';
     }
     const messages: Record<string,string> = {
       duplicate_identity: domain === 'partner' ? 'Já existe um parceiro com este CNPJ.' : 'Já existe um usuário com este e-mail.',
       self_deactivation: 'Você não pode desativar sua própria conta.',
       invalid_partner: 'O parceiro selecionado não está disponível. Escolha um parceiro ativo.',
+      inactive_partner: 'O parceiro está inativo. Reative-o antes de criar ou reativar este cupom.',
       schedule_overlap: 'Os horários se sobrepõem. Ajuste os intervalos antes de salvar a agenda.',
       invalid_status_transition: 'O fechamento permanente não pode ser revertido. Atualize o ponto para conferir seu status.',
       invalid_event_period: 'O fim do evento deve ser posterior ao início.',

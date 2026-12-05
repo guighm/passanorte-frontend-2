@@ -46,7 +46,8 @@ function spotMarkerIcon(): L.Icon {
 function ClickHandler({ onChange }: { onChange: (lat: number, lng: number) => void }) {
   useMapEvents({
     click(event) {
-      onChange(event.latlng.lat, event.latlng.lng);
+      const position = event.latlng.wrap();
+      onChange(position.lat, position.lng);
     },
   });
   return null;
@@ -67,12 +68,10 @@ export default function SpotLeafletMap({
   const center = useMemo(() => {
     if (latitude !== null && longitude !== null) return { lat: latitude, lng: longitude };
     if (fallbackCenter) return { lat: fallbackCenter.latitude, lng: fallbackCenter.longitude };
-    // Sem centro conhecido (catálogo vazio): visão padrão GLOBAL {0,0} —
-    // default da biblioteca, NÃO é dado de cidade (RNF06).
-    return { lat: 0, lng: 0 };
+    return { lat: -3.119, lng: -60.0217 };
   }, [latitude, longitude, fallbackCenter]);
 
-  const zoom = latitude !== null && longitude !== null ? 15 : fallbackCenter ? 13 : 1;
+  const zoom = latitude !== null && longitude !== null ? 15 : 13;
   const position =
     latitude !== null && longitude !== null ? { lat: latitude, lng: longitude } : undefined;
 
@@ -92,7 +91,7 @@ export default function SpotLeafletMap({
           draggable
           eventHandlers={{
             dragend: (event) => {
-              const latLng = (event.target as L.Marker).getLatLng();
+              const latLng = (event.target as L.Marker).getLatLng().wrap();
               onChange(latLng.lat, latLng.lng);
             },
           }}
