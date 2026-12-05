@@ -7,16 +7,17 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
   let current = getSession();
   if (!current) throw new SessionEndedError();
   if (current.expiresAt - Date.now() < 30000) current = await refreshSession();
+  if (sessionGeneration() !== generation) throw new SessionEndedError();
   const headers = new Headers(init.headers);
   if (init.body) headers.set('Content-Type', 'application/json');
-  headers.set('Authorization', 'Bearer ' + current.tokens.access_token);
+  headers.set('Authorization', 'Bearer ' + current.accessToken);
   let response = await sessionRequest(path, { ...init, headers });
   if (sessionGeneration() !== generation) throw new SessionEndedError();
   if (response.status === 401) {
     const latest = getSession();
     if (!latest) throw new SessionEndedError();
-    current = latest.tokens.access_token !== current.tokens.access_token ? latest : await refreshSession();
-    headers.set('Authorization', 'Bearer ' + current.tokens.access_token);
+    current = latest.accessToken !== current.accessToken ? latest : await refreshSession();
+    headers.set('Authorization', 'Bearer ' + current.accessToken);
     response = await sessionRequest(path, { ...init, headers });
     if (sessionGeneration() !== generation) throw new SessionEndedError();
     if (response.status === 401) { clearSession(); throw new SessionEndedError(); }

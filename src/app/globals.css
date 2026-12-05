@@ -359,3 +359,49 @@ dl { margin: 1rem 0; } dt { color: var(--foreground-muted); font-size: .875rem; 
   .page-heading,.section-heading { align-items: flex-start; flex-direction: column; }
   .header-actions { gap: .25rem; } .header-identity { font-size: .875rem; }
 }
+
+/* Administrative records */
+.management-create { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; white-space: nowrap; }
+.management-summary { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; padding: 1.4rem 1.5rem; border: 1px solid var(--border); border-radius: .85rem; background: var(--surface); color: var(--foreground-muted); }
+.management-summary > div { display: flex; align-items: center; gap: 1rem; }
+.management-summary svg { color: var(--primary); }
+.management-summary strong { color: var(--foreground); font-size: 1.5rem; margin-right: .3rem; }
+.management-toolbar { display: flex; align-items: end; flex-wrap: wrap; gap: .9rem; }
+.management-toolbar label { font-size: .875rem; font-weight: 600; display: block; margin-bottom: .3rem; }
+.management-search { flex: 1; min-width: 220px; display: flex; align-items: center; gap: .5rem; border: 1px solid var(--control-border); background: var(--surface); border-radius: .6rem; padding: 0 .8rem; }
+.management-search input { width: 100%; padding: .65rem 0; min-height: 44px; background: transparent; color: var(--foreground); }
+.management-toolbar select, .form-stack select { appearance: none; font: inherit; color: var(--foreground); background-color: var(--surface); border: 1px solid var(--control-border); border-radius: .6rem; padding: .65rem 2.5rem .65rem .85rem; min-height: 44px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23738779' stroke-width='2'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .75rem center; }
+.form-stack select { width: 100%; }
+.management-table-scroll { overflow-x: auto; border-radius: .85rem; }
+.management-table { min-width: 740px; }
+.management-table td { max-width: 320px; overflow-wrap: anywhere; padding: 1rem; }
+.management-table th { padding: 1rem; }
+.management-record-link { font-weight: 650; color: var(--foreground); text-decoration: none; }
+.management-record-link:hover, .management-action:hover { text-decoration: underline; }
+.management-record-link small { display: block; color: var(--foreground-muted); font-weight: 400; }
+.management-cell-stack { display: flex; flex-direction: column; gap: .3rem; }
+.management-cell-stack small { color: var(--foreground-muted); font-size: .875rem; }
+.management-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; }
+.management-action { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; font-size: .875rem; color: var(--primary-soft-foreground); }
+.management-action:disabled { opacity: .55; cursor: not-allowed; text-decoration: none; }
+.management-status { display: inline-block; padding: .25rem .65rem; border-radius: 2rem; font-weight: 600; font-size: .8rem; }
+.management-status.active { color: var(--success-soft-foreground); background: var(--success-soft); }
+.management-status.inactive { color: var(--foreground-muted); background: var(--surface-muted); }
+.management-pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; font-size: .875rem; color: var(--foreground-muted); }
+.management-pagination > div { display: flex; gap: .5rem; }
+.management-back { display: inline-block; color: var(--primary-soft-foreground); margin-bottom: 1rem; font-size: .875rem; font-weight: 600; }
+.management-help { display: flex; flex-direction: column; align-items: start; gap: 1rem; }
+.management-help h2 { margin-bottom: 0; }
+.management-field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.management-form-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; }
+.management-inline-note { margin-top: .5rem; padding: .75rem; border-radius: .5rem; background: var(--surface-muted); }
+.management-inline-note a { color: var(--primary-soft-foreground); text-decoration: underline; }
+.form-stack .notice-card button { margin-top: .75rem; }
+@media (max-width: 600px) {
+  .management-field-grid { grid-template-columns: minmax(0,1fr); }
+  .management-toolbar { align-items: stretch; }
+  .management-search { flex-basis: 100%; min-width: 0; }
+  .management-toolbar > div:not(.management-search) { flex: 1; }
+  .management-toolbar select { width: 100%; }
+  .management-summary { align-items: flex-start; }
+}

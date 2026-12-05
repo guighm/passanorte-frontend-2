@@ -9,7 +9,7 @@
 // cancelar NÃO envia nada; erro visível dentro do diálogo.
 
 import { Dialog } from "@base-ui/react/dialog";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import Button from "@/shared/components/Button";
 
 export interface ConfirmDeleteDialogProps {
@@ -25,6 +25,7 @@ export interface ConfirmDeleteDialogProps {
   cancelLabel?: string;
   confirmLabel?: string;
   pendingLabel?: string;
+  returnFocus?: RefObject<HTMLElement | null>;
 }
 
 export default function ConfirmDeleteDialog({
@@ -37,12 +38,13 @@ export default function ConfirmDeleteDialog({
   cancelLabel = "Cancelar",
   confirmLabel = "Remover permanentemente",
   pendingLabel = "Removendo…",
+  returnFocus,
 }: ConfirmDeleteDialogProps) {
   return (
     <Dialog.Root open onOpenChange={(next: boolean) => !next && !pending && onClose()}>
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 bg-foreground/30" />
-        <Dialog.Popup className="fixed left-1/2 top-1/2 z-10 w-11/12 max-w-md -translate-x-1/2 -translate-y-1/2 rounded-md bg-surface p-5 shadow-lg">
+        <Dialog.Popup finalFocus={returnFocus} className="fixed left-1/2 top-1/2 z-10 w-11/12 max-w-md -translate-x-1/2 -translate-y-1/2 rounded-md bg-surface p-5 shadow-lg">
           <Dialog.Title className="text-title-2">{title}</Dialog.Title>
           <Dialog.Description className="text-body text-foreground-muted">
             {description}

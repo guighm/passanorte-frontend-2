@@ -6,4 +6,4 @@ export interface Operator {
 export interface TokenResponse {
   access_token: string; refresh_token: string; expires_in: number; token_type: "bearer";
 }
-export interface PanelSession { operator: Operator; tokens: TokenResponse; expiresAt: number; }
+export interface PanelSession { operator: Operator; accessToken: string; expiresAt: number; }

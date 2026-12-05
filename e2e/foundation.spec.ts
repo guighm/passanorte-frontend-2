@@ -8,7 +8,7 @@ async function mockApi(page: Page, role = 'admin') {
     const headers={'access-control-allow-origin':'http://localhost:3000','access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'GET,POST,PATCH,DELETE,OPTIONS'};
     if(request.method()==='OPTIONS'){await route.fulfill({status:204,headers});return;}
     const body=request.postDataJSON();requests.push({path,method:request.method(),body});
-    if(path==='/api/v1/session' && request.method()==='POST'){
+    if((path==='/api/v1/session' || path==='/api/v1/session/refresh') && request.method()==='POST'){
       await route.fulfill({json:{access_token:'test-access',refresh_token:'test-refresh',expires_in:900,token_type:'bearer'},headers});return;
     }
     if(path==='/api/v1/session' && request.method()==='DELETE'){await route.fulfill({status:204,headers});return;}
@@ -40,7 +40,10 @@ test('admin login, profile patch, theme and logout use current contract',async({
   await page.getByRole('button',{name:/Alternar para tema/}).click();
   await expect(page.locator('html')).toHaveClass(/dark/);
   await page.screenshot({path:'test-results/profile-dark.png',fullPage:true,caret:"initial"});
-  expect(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k!=='theme'))).toEqual([]);
+  const stored=await page.evaluate(()=>Object.entries(localStorage).filter(([key])=>key.startsWith('passanorte.refresh.v1:')));
+  expect(stored).toHaveLength(1);
+  expect(JSON.parse(stored[0][1]).refresh_token).toBe('test-refresh');
+  expect(stored[0][1]).not.toContain('test-access');
   expect(await page.evaluate(()=>sessionStorage.length)).toBe(0);
   expect((await page.context().cookies()).filter(c=>c.name.startsWith('passanorte'))).toEqual([]);
   await page.getByRole('button',{name:'Sair',exact:true}).click();
@@ -52,7 +55,7 @@ test('supplier sees only validation and profile and cannot enter admin',async({p
   await expect(page).toHaveURL(/\/fornecedor\/validar-cupom$/);
   await expect(page.getByRole('link',{name:'Parceiros',exact:true})).toHaveCount(0);
   await expect(page.getByRole('heading',{name:'Em preparação'})).toBeVisible();
-  // Client navigation preserves memory; full page navigation would intentionally clear session.
+  // Client navigation must enforce the same role guard as restored sessions.
   await page.evaluate(()=>{history.pushState(null,'','/admin/dashboard');window.dispatchEvent(new PopStateEvent('popstate'));});
   await expect(page).toHaveURL(/\/acesso-negado$/);
   expect(calls.some(c=>c.path.includes('/admin/'))).toBeFalsy();
@@ -62,10 +65,14 @@ test('tourist token is rejected after /me',async({page})=>{
   await expect(page.locator('form').getByRole('alert')).toContainText('não tem acesso ao painel');
   await expect(page).toHaveURL(/\/login$/);
 });
-test('reload ends session and new tab cannot inherit it',async({page,context})=>{
+test('reload and new tab restore the session; logout clears both',async({page,context})=>{
   await mockApi(page);await signIn(page);await expect(page).toHaveURL(/dashboard$/);
-  const tab=await context.newPage();await tab.goto('/admin/dashboard');await expect(tab).toHaveURL(/\/login\?next=/);
-  await page.reload();await expect(page).toHaveURL(/\/login\?next=/);
+  const tab=await context.newPage();await mockApi(tab);await tab.goto('/admin/dashboard');
+  await expect(tab.getByRole('heading',{name:'Visão geral'})).toBeVisible();
+  await page.reload();await expect(page.getByRole('heading',{name:'Visão geral'})).toBeVisible();
+  await page.getByRole('button',{name:'Sair',exact:true}).click();
+  await expect(page).toHaveURL(/\/login/);await expect(tab).toHaveURL(/\/login/);
+  expect(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('passanorte.refresh.v1:')))).toEqual([]);
 });
 test('legacy URLs preserve direct edit destination through login',async({page})=>{
   await mockApi(page);await page.goto('/admin/events/event-opaque/edit');

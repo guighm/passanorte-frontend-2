@@ -1,9 +1,11 @@
 "use client";
 import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { getSession, serverSession, subscribeSession, refreshSession, sessionGeneration } from '@/features/auth/session';
+import { getSession, serverSession, subscribeSession, refreshSession, sessionGeneration, getSessionStatus, serverSessionStatus, restoreSession, listenForSessionChanges, getPersistenceWarning, serverPersistenceWarning } from '@/features/auth/session';
 import type { PanelSession } from '@/features/auth/types';
 const SessionContext = createContext<PanelSession | null>(null);
+export const useSessionStatus = () => useSyncExternalStore(subscribeSession, getSessionStatus, serverSessionStatus);
+export const usePersistenceWarning = () => useSyncExternalStore(subscribeSession, getPersistenceWarning, serverPersistenceWarning);
 export const useSession = () => useContext(SessionContext);
 export default function SessionProvider({ children }: {children: ReactNode}) {
   const session = useSyncExternalStore(subscribeSession, getSession, serverSession);
@@ -17,6 +19,11 @@ export default function SessionProvider({ children }: {children: ReactNode}) {
       }
     });
   }, [queryClient]);
+  useEffect(() => {
+    const stop = listenForSessionChanges();
+    void restoreSession();
+    return stop;
+  }, []);
   useEffect(() => {
     if (!session) return;
     const renew = () => { if (document.visibilityState === 'visible' && navigator.onLine) void refreshSession().catch(() => {}); };

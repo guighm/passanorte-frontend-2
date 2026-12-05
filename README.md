@@ -1,6 +1,6 @@
 # PassaNorte — painel administrativo
 
-Primeira entrega da refatoração (P0/P1): acesso por e-mail, sessão em memória, perfil, permissões admin/fornecedor e interface Amazônia responsiva.
+Entregas P0/P1 e P2 da refatoração: acesso por e-mail, sessão em memória, perfil, permissões admin/fornecedor, gestão de parceiros e usuários do painel e interface Amazônia responsiva.
 
 ## Executar
 
@@ -23,11 +23,15 @@ Nenhuma credencial é incluída no repositório. Use uma conta de painel provisi
 - Logout com revogação remota quando possível e limpeza local imediata.
 - Refresh único por sessão, sem retry de refresh perdido.
 - Navegação por papel, atualização de URLs antigas, temas claro/escuro e menu móvel.
+- Parceiros: listagem, busca, filtros, cadastro, edição, desativação e reativação.
+- Usuários do painel: cadastro de administradores e fornecedores, edição dos campos permitidos e gestão de situação, com vínculo de fornecedor a parceiro ativo.
 - Nenhum endpoint exclusivo do turista é utilizado.
 
-Gestões administrativas, validação efetiva de cupom, indicadores e operação push são P2–P6. Suas páginas mostram indisponibilidade explícita. O código legado permanece isolado para migração incremental, e o antigo túnel retorna HTTP 410.
+As demais gestões administrativas, validação efetiva de cupom, indicadores e operação push permanecem nas próximas entregas. Suas páginas mostram indisponibilidade explícita. O código legado permanece isolado para migração incremental, e o antigo túnel retorna HTTP 410.
 
-Tokens ficam exclusivamente na memória da aba. Recarregar exige novo login; outra aba começa sem sessão. Apenas a preferência de tema é persistida. O cookie legado é removido ao navegar.
+O access token fica somente em memória, disponível pelo contexto React e enviado como Bearer à API. Somente o refresh token é persistido em `localStorage`, associado à URL da API, para restaurar a sessão após recarregar ou reabrir o navegador. A restauração consulta `/session/refresh` e `/me`; a validade é determinada pelo backend. Não há cookie HttpOnly: o refresh é acessível ao JavaScript, conforme a decisão de manter a integração direta com a API atual.
+
+As abas coordenam rotações com Web Locks e sincronizam logout/troca de conta. Uma renovação interrompida exige novo login, sem reutilizar o token cujo consumo é incerto. Sem armazenamento ou Web Locks disponíveis, a sessão funciona somente em memória e a interface informa essa limitação. O cookie legado é removido ao navegar.
 
 ## Verificar
 
@@ -41,7 +45,10 @@ npm run test:e2e
 
 Os testes unitários exercitam os módulos TypeScript reais com transporte controlado. Os E2E usam respostas simuladas do contrato e Chrome instalado no Windows; em outros ambientes, instale Chromium com `npx playwright install chromium`. O servidor de teste usa a porta 3000.
 
+Na atualização de sessão persistente de 04/12/2026, a validação utiliza testes unitários, TypeScript, ESLint e build. Os testes E2E de restauração/logout foram atualizados, mas sua execução foi dispensada pelo solicitante e permanece pendente para essa mudança.
+
 Evidências, pendências de CORS/TLS, decisões e matriz de rastreabilidade: [entrega P0/P1](docs/FRONTEND_P0_P1_DELIVERY.md).
+Escopo, contratos e validação de parceiros e usuários: [entrega P2](docs/FRONTEND_P2_DELIVERY.md).
 
 ## Configuração pública
 
