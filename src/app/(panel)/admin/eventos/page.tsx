@@ -1,2 +1,2 @@
-import ModulePending from '@/features/auth/components/ModulePending';
-export default function Page(){return <ModulePending title="Eventos" description="Experiências vinculadas aos pontos turísticos."/>;}
+import CatalogDirectory from '@/features/catalog/Directory';
+export default function Page(){return <CatalogDirectory kind='events'/>;}

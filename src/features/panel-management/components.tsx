@@ -48,7 +48,7 @@ export function StatusAction({kind,id,name,active,partnerActive=true,onDone}: {
         const found=items.find(item=>item.id===id);
         await refresh(kind,id);
         if(found?.is_active===!active){setUncertain(false);setOpen(false);onDone();}
-        else setError('Confira o estado atualizado na lista. A tentativa anterior pode ainda estar em processamento; feche esta janela antes de decidir por uma nova operação.');
+        else {setUncertain(false);setError('O estado foi consultado. A tentativa anterior pode ainda estar em processamento. Confira a lista antes de confirmar uma nova operação.');}
         return;
       }
       await changeStatus(kind,id,!active);

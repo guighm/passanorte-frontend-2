@@ -1,6 +1,6 @@
 # PassaNorte — painel administrativo
 
-Entregas P0/P1 e P2 da refatoração: acesso por e-mail, sessão em memória, perfil, permissões admin/fornecedor, gestão de parceiros e usuários do painel e interface Amazônia responsiva.
+Entregas P0–P3 da refatoração: autenticação com restauração de sessão, perfil, permissões admin/fornecedor, gestão de parceiros, usuários e catálogo do destino, com interface Amazônia responsiva.
 
 ## Executar
 
@@ -25,9 +25,12 @@ Nenhuma credencial é incluída no repositório. Use uma conta de painel provisi
 - Navegação por papel, atualização de URLs antigas, temas claro/escuro e menu móvel.
 - Parceiros: listagem, busca, filtros, cadastro, edição, desativação e reativação.
 - Usuários do painel: cadastro de administradores e fornecedores, edição dos campos permitidos e gestão de situação, com vínculo de fornecedor a parceiro ativo.
+- Pontos turísticos: cadastro, edição, localização no mapa, horários semanais, status e remoção.
+- Eventos: cadastro e histórico administrativo, datas no fuso configurado, edição e remoção.
+- Rotas: composição ordenada, categorias, recompensa informativa, ativação/desativação e remoção.
 - Nenhum endpoint exclusivo do turista é utilizado.
 
-As demais gestões administrativas, validação efetiva de cupom, indicadores e operação push permanecem nas próximas entregas. Suas páginas mostram indisponibilidade explícita. O código legado permanece isolado para migração incremental, e o antigo túnel retorna HTTP 410.
+Gestão de cupons, validação efetiva de cupom, indicadores e operação push permanecem nas próximas entregas. Suas páginas mostram indisponibilidade explícita. O código legado permanece isolado para migração incremental, e o antigo túnel retorna HTTP 410.
 
 O access token fica somente em memória, disponível pelo contexto React e enviado como Bearer à API. Somente o refresh token é persistido em `localStorage`, associado à URL da API, para restaurar a sessão após recarregar ou reabrir o navegador. A restauração consulta `/session/refresh` e `/me`; a validade é determinada pelo backend. Não há cookie HttpOnly: o refresh é acessível ao JavaScript, conforme a decisão de manter a integração direta com a API atual.
 
@@ -49,6 +52,7 @@ Na atualização de sessão persistente de 04/12/2026, a validação utiliza tes
 
 Evidências, pendências de CORS/TLS, decisões e matriz de rastreabilidade: [entrega P0/P1](docs/FRONTEND_P0_P1_DELIVERY.md).
 Escopo, contratos e validação de parceiros e usuários: [entrega P2](docs/FRONTEND_P2_DELIVERY.md).
+Catálogo e revalidação da P2 em 05/12/2026: [entrega P3](docs/FRONTEND_P3_DELIVERY.md).
 
 ## Configuração pública
 
@@ -58,7 +62,7 @@ Escopo, contratos e validação de parceiros e usuários: [entrega P2](docs/FRON
 | NEXT_PUBLIC_CITY | Manaus |
 | NEXT_PUBLIC_TIMEZONE | America/Manaus |
 
-Variáveis `NEXT_PUBLIC_*` são distribuídas ao navegador e fixadas no build. Nunca contêm segredos. Não usar portas internas de serviços. Datas de domínio deverão usar o fuso configurado nos módulos seguintes.
+Variáveis `NEXT_PUBLIC_*` são distribuídas ao navegador e fixadas no build. Nunca contêm segredos. Não usar portas internas de serviços. As datas de eventos usam o fuso configurado, independentemente do fuso do computador do operador.
 
 ## Referências
 

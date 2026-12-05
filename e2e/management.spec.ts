@@ -73,7 +73,11 @@ test('partner creation enables supplier creation with only active options',async
   expect(body).toMatchObject({role:'supplier',partner_id:api.partners[2].id,password:'secure123'});
   await expect(page.getByLabel('Senha inicial',{exact:true}).filter({visible:true})).toHaveCount(0);
   expect(api.calls.filter(c=>c.method==='GET').every(c=>!c.query)).toBeTruthy();
-  expect(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k!=='theme'))).toEqual([]);
+  const stored=await page.evaluate(()=>Object.entries(localStorage).filter(([key])=>key!=='theme'));
+  expect(stored).toHaveLength(1);
+  expect(stored[0][0]).toContain('passanorte.refresh.v1:');
+  expect(stored[0][1]).not.toContain('mock-access');
+  expect(stored[0][1]).not.toContain('secure123');
 });
 
 test('partner edit sends partial PATCH; deactivate preserves record and reactivation uses PATCH',async({page})=>{
