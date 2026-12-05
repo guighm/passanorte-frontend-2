@@ -1,5 +1,7 @@
 # Entrega P2 — parceiros e equipe
 
+**Revalidação em 05/12/2026:** os 14 testes E2E da gestão passaram com a sessão persistente atual. A asserção de armazenamento foi atualizada para permitir somente o refresh autorizado, sem access token ou senha. A consulta após resultado incerto de desativação/reativação agora permite uma nova decisão explícita, sem ficar presa em consulta permanente. O foco de erros foi adaptado para campos agrupados reutilizados pela P3. Os seis testes unitários específicos da P2 continuam aprovados. Isso valida o frontend com respostas simuladas; a homologação na API real segue pendente.
+
 Implementação do incremento “P2 — parceiros e equipe” do contrato web. O escopo corresponde a RF04/RF05 e preserva o App Router, a sessão em memória, o cliente HTTP e o design Amazônia da primeira entrega.
 
 ## Disponível

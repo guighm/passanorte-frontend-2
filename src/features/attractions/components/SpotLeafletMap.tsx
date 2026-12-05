@@ -8,9 +8,9 @@
 // uma única vez); este módulo agora só compõe o marker arrastável e o
 // handler de clique sobre a base — comportamento PRESERVADO da SPE-03.
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import L from "leaflet";
-import { Marker, useMapEvents } from "react-leaflet";
+import { Marker, useMap, useMapEvents } from "react-leaflet";
 import LeafletBaseMap from "@/shared/components/OsmBaseMap/LeafletBaseMap";
 import markerIconPng from "leaflet/dist/images/marker-icon.png";
 import markerIcon2xPng from "leaflet/dist/images/marker-icon-2x.png";
@@ -24,15 +24,16 @@ export interface SpotLeafletMapProps {
 }
 
 let markerIcon: L.Icon | null = null;
+const imageSource = (image: string | {src:string}) => typeof image === 'string' ? image : image.src;
 
 function spotMarkerIcon(): L.Icon {
   // Ícones servidos pelo próprio bundle via import (sem CDN — Princípio III);
   // resolve o clássico "default marker icon asset" quebrado em bundlers.
   if (!markerIcon) {
     markerIcon = L.icon({
-      iconUrl: String(markerIconPng),
-      iconRetinaUrl: String(markerIcon2xPng),
-      shadowUrl: String(markerShadowPng),
+      iconUrl: imageSource(markerIconPng),
+      iconRetinaUrl: imageSource(markerIcon2xPng),
+      shadowUrl: imageSource(markerShadowPng),
       iconSize: [25, 41],
       iconAnchor: [12, 41],
       popupAnchor: [1, -34],
@@ -48,6 +49,12 @@ function ClickHandler({ onChange }: { onChange: (lat: number, lng: number) => vo
       onChange(event.latlng.lat, event.latlng.lng);
     },
   });
+  return null;
+}
+
+function FollowCoordinates({latitude,longitude}:{latitude:number|null;longitude:number|null}) {
+  const map=useMap();
+  useEffect(()=>{if(latitude!==null&&longitude!==null)map.setView([latitude,longitude],15);},[map,latitude,longitude]);
   return null;
 }
 
@@ -77,6 +84,7 @@ export default function SpotLeafletMap({
       className="h-72 w-full"
     >
       <ClickHandler onChange={onChange} />
+      <FollowCoordinates latitude={latitude} longitude={longitude}/>
       {position ? (
         <Marker
           position={position}
