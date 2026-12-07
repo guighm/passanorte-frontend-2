@@ -1,4 +1,11 @@
+import {webOrigin} from './support/environment';
+import {auditAccessibility} from './support/accessibility';
 import {test,expect,type Page} from '@playwright/test';
+test('catalog forms have accessible labels, controls and map alternatives',async({page})=>{
+  await fixture(page);await login(page,'/admin/pontos/spot-a');await expect(field(page,'Nome do ponto')).toBeVisible();await expect(page.locator('.leaflet-marker-icon:visible')).toBeVisible();await auditAccessibility(page);
+  await page.goto('/admin/rotas/route-a');await expect(page.getByRole('heading',{name:'Editar rota',exact:true})).toBeVisible();await auditAccessibility(page);
+  await page.goto('/admin/eventos/event-a');await expect(page.getByRole('heading',{name:'Editar evento',exact:true})).toBeVisible();await auditAccessibility(page);
+});
 test('new spot starts in Manaus and wraps longitude after panning across world copies',async({page})=>{
   await fixture(page);await login(page,'/admin/pontos/novo');
   await expect(page.getByRole('button',{name:'Atualizar categorias'})).toHaveCount(0);
@@ -45,7 +52,7 @@ async function fixture(page:Page,options:{scheduleFailure?:boolean;role?:string;
   await page.route('https://tile.openstreetmap.org/**',route=>route.abort());
   await page.route('https://localhost:8443/api/v1/**',async route=>{
     const req=route.request(),url=new URL(req.url()),path=url.pathname.replace('/api/v1',''),method=req.method();
-    const headers={'access-control-allow-origin':'http://localhost:3000','access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'GET,POST,PATCH,PUT,DELETE,OPTIONS'};
+    const headers={'access-control-allow-origin':webOrigin,'access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'GET,POST,PATCH,PUT,DELETE,OPTIONS'};
     const respond=(data:unknown,status=200)=>route.fulfill({status,json:data,headers});
     if(method==='OPTIONS'){await route.fulfill({status:204,headers});return;}
     const body=req.postDataJSON();calls.push({path,method,body,search:url.search});

@@ -1,4 +1,10 @@
-﻿import {test,expect,type Page} from '@playwright/test';
+import {webOrigin} from './support/environment';
+import {auditAccessibility} from './support/accessibility';
+import {test,expect,type Page} from '@playwright/test';
+test('coupon editor and supplier validation pass accessibility checks',async({page})=>{
+  await fixture(page);await login(page,'/admin/cupons/novo');await expect(page.getByLabel('Título do cupom',{exact:true})).toBeVisible();await auditAccessibility(page);
+  await page.goto('/admin/validar-cupom');await expect(page.getByRole('heading',{name:'Validar cupom',exact:true})).toBeVisible();await auditAccessibility(page);
+});
 import {QRCodeWriter,BarcodeFormat} from '@zxing/library';
 const original={id:'coupon-a',partner_id:'partner-a',partner_name:'Rio Turismo',partner_cnpj:'11222333000181',title:'Passeio',benefit:'Desconto',conditions:'Apresente o código',cost:10,availability:0,is_active:true,already_redeemed:false,redeemable:false};
 async function fixture(page:Page,options:{supplier?:boolean;validation?:{status:number;code:string};abort?:boolean;malformed?:boolean;inactive?:boolean}={}){
@@ -7,7 +13,7 @@ async function fixture(page:Page,options:{supplier?:boolean;validation?:{status:
   const calls:{path:string;method:string;body:Record<string,unknown>|null;query:string}[]=[];let sequence=0;
   await page.route('https://localhost:8443/api/v1/**',async route=>{
     const request=route.request(),url=new URL(request.url()),path=url.pathname.replace('/api/v1',''),method=request.method();
-    const headers={'access-control-allow-origin':'http://localhost:3000','access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'GET,POST,PATCH,DELETE,OPTIONS'};
+    const headers={'access-control-allow-origin':webOrigin,'access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'GET,POST,PATCH,DELETE,OPTIONS'};
     const respond=(json:unknown,status=200)=>route.fulfill({status,json,headers});
     if(method==='OPTIONS'){await route.fulfill({status:204,headers});return;}
     const body=request.postDataJSON();calls.push({path,method,body,query:url.search});

@@ -1,4 +1,10 @@
+import {webOrigin} from './support/environment';
+import {auditAccessibility} from './support/accessibility';
 import { test, expect, type Page } from '@playwright/test';
+test('partner and panel user forms pass accessibility checks',async({page})=>{
+  await fixture(page);await login(page,'/admin/parceiros/novo');await expect(page.getByRole('heading',{name:'Novo parceiro',exact:true})).toBeVisible();await auditAccessibility(page);
+  await page.goto('/admin/usuarios/novo');await expect(page.getByRole('heading',{name:'Novo usuário',exact:true})).toBeVisible();await auditAccessibility(page);
+});
 type Partner={id:string;name:string;cnpj:string;contact:string;is_active:boolean};
 type User={id:string;name:string;surname:string;email:string;role:string;partner_id:string|null;is_active:boolean};
 async function fixture(page:Page, options:{partners?:Partner[];users?:User[];role?:string;failure?:{path:string;method:string;status:number;code:string}}={}) {
@@ -15,7 +21,7 @@ async function fixture(page:Page, options:{partners?:Partner[];users?:User[];rol
   let sequence=0;
   await page.route('https://localhost:8443/api/v1/**',async route=>{
     const req=route.request(),url=new URL(req.url()),path=url.pathname.replace('/api/v1',''),method=req.method();
-    const headers={'access-control-allow-origin':'http://localhost:3000','access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'GET,POST,PATCH,DELETE,OPTIONS'};
+    const headers={'access-control-allow-origin':webOrigin,'access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'GET,POST,PATCH,DELETE,OPTIONS'};
     const respond=(data:unknown,status=200)=>route.fulfill({status,json:data,headers});
     if(method==='OPTIONS'){await route.fulfill({status:204,headers});return;}
     const body=req.postDataJSON();calls.push({path,method,body,query:url.search});
@@ -189,7 +195,7 @@ test('administrator creation omits partner and duplicate email keeps the draft',
   await page.getByRole('link',{name:'Voltar à lista',exact:true}).click();await page.getByRole('link',{name:'Novo usuário',exact:true}).click();await fillUser(page);
   await page.route('https://localhost:8443/api/v1/panel/users',async route=>{
     if(route.request().method()!=='POST'){await route.fallback();return;}
-    await route.fulfill({status:409,json:{error:{code:'duplicate_identity',message:'Duplicado'}},headers:{'access-control-allow-origin':'http://localhost:3000'}});
+    await route.fulfill({status:409,json:{error:{code:'duplicate_identity',message:'Duplicado'}},headers:{'access-control-allow-origin':webOrigin}});
   });
   await page.getByRole('button',{name:'Criar usuário'}).click();await expect(page.locator('[data-field-error=email]')).toHaveText('Já existe um usuário com este e-mail.');
   await expect(page.getByLabel('E-mail',{exact:true}).filter({visible:true})).toBeFocused();await expect(page.getByLabel('Nome',{exact:true}).filter({visible:true})).toHaveValue('Daniel');

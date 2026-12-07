@@ -457,3 +457,13 @@ dl { margin: 1rem 0; } dt { color: var(--foreground-muted); font-size: .875rem; 
   .insights-widget { padding: 1rem; }
   .insights-map { height: 300px; }
 }
+.push-counters { display: grid; grid-template-columns: repeat(auto-fit,minmax(160px,1fr)); gap: 1rem; }
+.push-counters > div { padding: 1rem; border-radius: .75rem; background: var(--surface-muted); }
+.push-counters dd { font-size: 2rem; font-weight: 700; }
+.push-records { display: grid; gap: 1rem; }
+.push-records dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; margin-bottom: 1rem; }
+.push-records dt { color: var(--foreground-muted); font-size: .875rem; }
+.push-records dd { margin-top: .25rem; }
+.push-id, .push-error { overflow-wrap: anywhere; }
+.push-error { white-space: pre-wrap; max-height: 10rem; overflow-y: auto; }
+@media (max-width: 600px) { .push-records dl { grid-template-columns: minmax(0,1fr); } }
