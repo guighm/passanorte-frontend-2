@@ -1,11 +1,18 @@
+import {webOrigin} from './support/environment';
+import {auditAccessibility} from './support/accessibility';
 import { expect, test, type Page } from '@playwright/test';
 const me = { id: 'admin-1', role: 'admin', name: 'Ana', surname: 'Silva', email: 'ana@example.test', country_of_origin: 'Brasil', partner_id: null as string | null };
+test('login, dashboard and profile pass accessibility checks with keyboard navigation',async({page})=>{
+  await mockApi(page);await page.goto('/login');await auditAccessibility(page);await signIn(page);
+  await expect(page.getByRole('region',{name:'Resumo do período'}).getByText('Turistas cadastrados')).toBeVisible();await auditAccessibility(page);
+  await page.keyboard.press('Tab');await page.getByRole('link',{name:'Meu perfil',exact:true}).click();await expect(page.getByLabel('Nome',{exact:true})).toBeVisible();await auditAccessibility(page);
+});
 async function mockApi(page: Page, role = 'admin') {
   const requests: {path: string; method: string; body: unknown}[] = [];
   let profile = {...me,role,partner_id:role==='supplier'?'partner-1':null};
   await page.route('https://localhost:8443/api/v1/**', async route => {
     const request=route.request(); const path=new URL(request.url()).pathname;
-    const headers={'access-control-allow-origin':'http://localhost:3000','access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'GET,POST,PATCH,DELETE,OPTIONS'};
+    const headers={'access-control-allow-origin':webOrigin,'access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'GET,POST,PATCH,DELETE,OPTIONS'};
     if(request.method()==='OPTIONS'){await route.fulfill({status:204,headers});return;}
     const body=request.postDataJSON();requests.push({path,method:request.method(),body});
     if((path==='/api/v1/session' || path==='/api/v1/session/refresh') && request.method()==='POST'){
@@ -16,7 +23,16 @@ async function mockApi(page: Page, role = 'admin') {
       if(request.method()==='PATCH')profile={...profile,...body};
       await route.fulfill({json:profile,headers});return;
     }
-    await route.fulfill({status:500,json:{error:{code:'unexpected',message:'Unexpected endpoint'}},headers});
+    const from='2026-12-01T04:00:00Z',to='2026-12-06T04:00:00Z';
+    const bodies:Record<string,unknown>={
+      '/api/v1/dashboard/summary':{from,to,registered_tourists:0,tourist_logins:0,validated_visits:0,guarana_credited:0,guarana_spent:0},
+      '/api/v1/accesses':{total:0,by_period:[]},'/api/v1/rankings/tourist-spots':{items:[]},
+      '/api/v1/heatmap':{items:[],total:0,map_provider:'openstreetmap',attribution:'OpenStreetMap'},
+      '/api/v1/distributions/country-of-origin':{items:[],total:0,tourists:0},
+      '/api/v1/distributions/interests':{items:[],total:0,tourists:0,multiple_selection:true},
+      '/api/v1/categories':{items:[]},'/api/v1/admin/tourist-spots':{items:[]},'/api/v1/admin/events':{items:[]},
+    };
+    await route.fulfill({status:bodies[path]?200:500,json:bodies[path]??{error:{code:'unexpected',message:'Unexpected endpoint'}},headers});
   });
   return requests;
 }
@@ -48,7 +64,7 @@ test('admin login, profile patch, theme and logout use current contract',async({
   expect((await page.context().cookies()).filter(c=>c.name.startsWith('passanorte'))).toEqual([]);
   await page.getByRole('button',{name:'Sair',exact:true}).click();
   await expect(page).toHaveURL(/\/login/);
-  expect(calls.every(c=>['/api/v1/session','/api/v1/me'].includes(c.path))).toBeTruthy();
+  expect(calls.filter(c=>c.method!=='GET').every(c=>['/api/v1/session','/api/v1/me'].includes(c.path))).toBeTruthy();
 });
 test('supplier sees only validation and profile and cannot enter admin',async({page})=>{
   const calls=await mockApi(page,'supplier');await signIn(page);
@@ -80,7 +96,7 @@ test('legacy URLs preserve direct edit destination through login',async({page})=
   await page.getByLabel('E-mail',{exact:true}).fill('ana@example.test');await page.getByLabel('Senha',{exact:true}).fill('secret123');
   await page.getByRole('button',{name:'Entrar no painel'}).click();
   await expect(page).toHaveURL(/\/admin\/eventos\/event-opaque$/);
-  await expect(page.getByRole('heading',{name:'Eventos',exact:true})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Cadastro não encontrado',exact:true})).toBeVisible();
 });
 test('mobile drawer closes with Escape and pages do not overflow',async({page})=>{
   await page.setViewportSize({width:390,height:844});await mockApi(page);await signIn(page);
@@ -91,7 +107,7 @@ test('mobile drawer closes with Escape and pages do not overflow',async({page})=
   await page.screenshot({path:'test-results/admin-mobile.png',fullPage:true,caret:"initial"});
 });
 test('login renders responsive light theme and gateway text error',async({page})=>{
-  await page.route('https://localhost:8443/api/v1/**',route=>route.fulfill({status:502,body:'bad gateway',headers:{'access-control-allow-origin':'http://localhost:3000'}}));
+  await page.route('https://localhost:8443/api/v1/**',route=>route.fulfill({status:502,body:'bad gateway',headers:{'access-control-allow-origin':webOrigin}}));
   await page.goto('/login');await page.screenshot({path:'test-results/login-desktop.png',fullPage:true,caret:"initial"});
   await page.getByLabel('E-mail',{exact:true}).fill('ana@example.test');await page.getByLabel('Senha',{exact:true}).fill('secret123');await page.getByRole('button',{name:'Entrar no painel'}).click();
   await expect(page.locator('form').getByRole('alert')).toHaveText('Não foi possível entrar. Verifique os dados informados ou tente novamente mais tarde.');
@@ -118,7 +134,7 @@ test('invalid email is rejected locally with an accessible message and can be co
 
 for (const status of [401, 422, 500]) {
   test(`login normalizes HTTP ${status} without exposing API messages`, async ({page}) => {
-    await page.route('https://localhost:8443/api/v1/**', route => route.fulfill({status, json:{error:{code:'validation_error',message:'Payload inválido.'}}, headers:{'access-control-allow-origin':'http://localhost:3000'}}));
+    await page.route('https://localhost:8443/api/v1/**', route => route.fulfill({status, json:{error:{code:'validation_error',message:'Payload inválido.'}}, headers:{'access-control-allow-origin':webOrigin}}));
     await signIn(page);
     await expect(page.locator('form').getByRole('alert')).toHaveText(status === 401
       ? 'Login e/ou senha incorretos'
